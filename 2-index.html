@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>عداد الرحلات</title>
+<style>
+  :root{
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --ink:#10151f;
+    --muted:#6b7684;
+    --line:#e3e8ee;
+    --green:#0f9d58;
+    --green-d:#0b7a44;
+    --amber:#f0a020;
+    --red:#e23b3b;
+    --red-d:#b32626;
+    --blue:#1f6feb;
+    --shadow:0 2px 10px rgba(16,21,31,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);
+    font-size:17px;line-height:1.4;
+    padding-bottom:40px;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+
+  /* ---------- top bar ---------- */
+  .top{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,#0f172a,#182338);
+    color:#fff;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
+  }
+  .top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .lbl{display:block;font-size:13px;color:#9fb0c7;letter-spacing:.2px}
+  .amt{display:flex;align-items:baseline;gap:6px;font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .amt small{font-size:15px;font-weight:600;color:#c9d6e8;white-space:nowrap;flex:0 0 auto}
+  .right-side{display:flex;align-items:center;gap:10px}
+  .pill{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:13px;color:#dbe6f5;white-space:nowrap}
+  .icon-btn{
+    width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.12);
+    display:grid;place-items:center;font-size:20px;line-height:1
+  }
+  .icon-btn:active{background:rgba(255,255,255,.25)}
+  .split{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .split .sp{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border-radius:999px;padding:4px 11px;font-size:13px;color:#dbe6f5;font-weight:600}
+  .split .sp b{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+  .split .sp .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .split .sp.cash .dot{background:#7ee2a8}
+  .split .sp.insta .dot{background:#7cc0ff}
+  .syncrow{display:none;margin-top:8px}
+  .syncchip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;color:#dbe6f5;white-space:nowrap}
+  .syncchip i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#9fb0c7}
+  .syncchip.ok i{background:#7ee2a8}
+  .syncchip.busy i{background:#ffd166}
+  .syncchip.err i{background:#ff9f9f}
+  .syncchip.off i{background:#9fb0c7}
+
+  /* ---------- payment ---------- */
+  .payline{display:flex;align-items:center;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+  .payline .plbl{font-size:13px;color:var(--muted);font-weight:700}
+  .pchip{min-height:40px;padding:0 16px;border-radius:12px;background:#f1f4f8;font-weight:800;font-size:14px;border:2px solid transparent;color:#5b6675}
+  .pchip.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .pchip.on.insta{background:#e8f2ff;border-color:var(--blue);color:#124c9c}
+  .ebadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;border-radius:999px;padding:4px 10px;margin-top:7px;border:0}
+  .ebadge.cash{background:#e7f6ee;color:var(--green-d)}
+  .ebadge.insta{background:#e8f2ff;color:#124c9c}
+
+  /* ---------- layout ---------- */
+  main{max-width:720px;margin:0 auto;padding:14px 14px 0}
+  section{margin-bottom:22px}
+  h2{
+    font-size:15px;font-weight:700;color:var(--muted);
+    margin:0 4px 10px;display:flex;align-items:center;justify-content:space-between
+  }
+  h2 .n{font-weight:600;color:#98a3b1;font-size:13px}
+
+  /* ---------- active rides ---------- */
+  .ride{
+    background:var(--card);border-radius:18px;padding:14px 14px 12px;
+    box-shadow:var(--shadow);margin-bottom:12px;border:2px solid transparent;
+    transition:border-color .2s,background .2s;
+  }
+  .ride.warn{border-color:var(--amber);background:#fffaf0}
+  .ride.over{border-color:var(--red);background:#fff4f4}
+  .ride-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .vname{font-size:19px;font-weight:800;letter-spacing:-.2px}
+  .state{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:#eef2f7;color:#5b6675;white-space:nowrap}
+  .ride.warn .state{background:#fdf0d6;color:#8a5b00}
+  .ride.over .state{background:#fde0e0;color:var(--red-d)}
+  .clock{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;margin:6px 0 2px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+  .ride.warn .clock{color:#a86a00}
+  .ride.over .clock{color:var(--red)}
+  .ends{font-size:14px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .ends b{color:var(--ink);font-weight:700}
+  .ride-btns{display:flex;gap:8px;margin-top:12px}
+  .btn{
+    flex:1;min-height:52px;border-radius:14px;font-size:16px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-ghost{background:#eef2f7;color:#26303d}
+  .btn-ghost:active{background:#e2e8f0}
+  .btn-main{background:var(--green);color:#fff;box-shadow:0 2px 8px rgba(15,157,88,.28)}
+  .btn-main:active{background:var(--green-d)}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-red:active{background:var(--red-d)}
+  .btn-blue{background:var(--blue);color:#fff}
+
+  .empty{
+    background:#fff;border-radius:16px;padding:18px 16px;color:var(--muted);
+    font-size:15px;text-align:center;box-shadow:var(--shadow)
+  }
+
+  /* ---------- vehicle grid ---------- */
+  .vgroup{margin-bottom:14px}
+  .vgroup .gtitle{font-size:13px;font-weight:700;color:var(--muted);margin:0 4px 8px}
+  .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(min-width:520px){.vgrid{grid-template-columns:repeat(4,1fr)}}
+  .vbtn{
+    background:var(--card);border-radius:16px;min-height:64px;padding:8px 6px;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:15px;font-weight:700;text-align:center;line-height:1.15;word-break:break-word;
+    border:2px solid transparent;
+  }
+  .vbtn:active{background:#eef2f7}
+  .vbtn.busy{background:#f1f4f8;color:#9aa5b3;border-color:#e3e8ee}
+  .vbtn .sub{font-size:11px;font-weight:600;color:var(--muted)}
+  .vbtn.busy .sub{color:#a9b3bf}
+
+  /* ---------- log ---------- */
+  .log{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .entry{
+    display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)
+  }
+  .entry:last-child{border-bottom:0}
+  .entry .e-main{flex:1;min-width:0}
+  .entry .e-name{font-weight:700;font-size:16px}
+  .entry .e-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .entry .e-time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .entry .e-price{font-weight:800;font-size:16px;white-space:nowrap}
+  .del{
+    width:38px;height:38px;border-radius:12px;background:#f6f8fa;color:#9aa5b3;
+    display:grid;place-items:center;font-size:16px;flex:0 0 auto
+  }
+  .del:active{background:#fde0e0;color:var(--red)}
+
+  /* ---------- sheets ---------- */
+  .sheet-wrap{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(10,14,22,.45);opacity:0;pointer-events:none;transition:opacity .18s
+  }
+  .sheet-wrap.open{opacity:1;pointer-events:auto}
+  .sheet{
+    width:100%;max-width:720px;background:#fff;border-radius:22px 22px 0 0;
+    padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(12px);transition:transform .18s;max-height:92vh;overflow:auto
+  }
+  .sheet-wrap.open .sheet{transform:translateY(0)}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .sheet-title{font-size:20px;font-weight:800}
+  .close{width:40px;height:40px;border-radius:12px;background:#f1f4f8;display:grid;place-items:center;font-size:18px;color:#5b6675}
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:7px}
+  .chip{
+    min-height:56px;border-radius:14px;background:#f1f4f8;font-weight:800;font-size:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2px solid transparent
+  }
+  .chip small{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .chip.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .chip.on small{color:var(--green-d)}
+  .row2{display:flex;gap:10px}
+  .row2 > div{flex:1}
+  input[type=number],input[type=text]{
+    width:100%;min-height:54px;border-radius:14px;border:2px solid var(--line);
+    background:#fff;padding:0 14px;font-size:18px;font-weight:700;color:var(--ink);
+    font-family:inherit;text-align:center
+  }
+  input:focus{outline:none;border-color:var(--blue)}
+  .hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
+  .sheet .btn-main{width:100%;min-height:58px;font-size:18px;border-radius:16px}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;min-height:52px;border-radius:14px;background:#f1f4f8;font-weight:700;font-size:15px;border:2px solid transparent}
+  .seg button.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .addbtn{width:100%;min-height:50px;border-radius:14px;background:#eef2f7;color:#26303d;font-weight:700;font-size:15px;margin-top:8px}
+  .addbtn:active{background:#e2e8f0}
+  .mrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .mrow input{min-height:50px;font-size:16px;text-align:center}
+  .mrow .m-dur{flex:0 0 74px}
+  .mrow .m-price{flex:1;min-width:70px}
+  .mrow .unit{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .xbtn{width:44px;height:44px;border-radius:12px;background:#f6f8fa;color:#a2acb8;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+  .xbtn:active{background:#fde0e0;color:var(--red)}
+  .gblock{background:#f7f9fb;border-radius:14px;padding:10px;margin-bottom:10px;border:1px solid #eceff3}
+  .grow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .gopen{flex:1;min-height:58px;border-radius:14px;background:#f7f9fb;border:1px solid #eceff3;
+    display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px;text-align:right}
+  .gopen:active{background:#eef2f7}
+  .gopen .gname{font-weight:800;font-size:16px}
+  .gopen .gcount{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .ghead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .ghead input{flex:1;min-height:48px;font-size:16px;font-weight:700;text-align:right;padding:0 12px}
+  .cgrid{display:grid;grid-template-columns:1fr;gap:6px}
+  .crow{display:flex;align-items:center;gap:4px}
+  .crow input.cname{flex:1;min-width:0;min-height:50px;font-size:15px;padding:0 10px;text-align:right}
+  .crow input.cprice{flex:0 0 74px;min-height:50px;font-size:14px;padding:0 4px}
+  .crow input.cdur{flex:0 0 62px;min-height:50px;font-size:14px;padding:0 4px}
+  .crow .xbtn{width:38px;height:38px;font-size:13px;border-radius:10px}
+  .addcar{width:100%;min-height:44px;border-radius:12px;background:#eef2f7;font-weight:700;font-size:14px;color:#26303d;margin-top:8px}
+  .addcar:active{background:#e2e8f0}
+  .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .price-grid .p{display:flex;align-items:center;gap:8px;background:#f7f9fb;border-radius:14px;padding:8px 10px}
+  .price-grid .p span{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .price-grid .p input{min-height:46px;font-size:16px}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:#10151f;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;
+    opacity:0;pointer-events:none;transition:all .2s;z-index:80;max-width:88vw;text-align:center
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .warnbar{
+    background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;
+    display:none;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:15px
+  }
+  .warnbar.show{display:flex}
+  .warnbar button{background:rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;font-weight:800;color:#fff;font-size:15px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-row">
+    <div>
+      <span class="lbl">إجمالي النهارده</span>
+      <span class="amt"><b id="total">0</b><small>ج.م</small></span>
+    </div>
+    <div class="right-side">
+      <span class="pill" id="countPill">0 رحلة</span>
+      <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙︎</button>
+    </div>
+  </div>
+  <div class="split" id="splitRow" style="display:none">
+    <span class="sp cash"><span class="dot"></span>كاش <b id="sumCash">0</b></span>
+    <span class="sp insta"><span class="dot"></span>إنستاباي <b id="sumInsta">0</b></span>
+  </div>
+  <div class="syncrow" id="syncRow">
+    <span class="syncchip off" id="syncChip"><i></i><span id="syncTxt">…</span></span>
+  </div>
+</div>
+
+<main>
+  <div class="warnbar" id="warnbar">
+    <span id="warnbarText">في رحلة خلص وقتها</span>
+    <button id="warnbarBtn">تمام</button>
+  </div>
+
+  <section id="activeSec" style="display:none">
+    <h2>رحلات شغالة <span class="n" id="activeCount"></span></h2>
+    <div id="activeList"></div>
+  </section>
+
+  <section>
+    <h2>ابدأ رحلة <span class="n">دوس على العربية</span></h2>
+    <div id="vehicleGroups"></div>
+  </section>
+
+  <section>
+    <h2>خلصت النهارده <span class="n" id="logCount"></span></h2>
+    <div id="logList"></div>
+  </section>
+</main>
+
+<!-- start sheet -->
+<div class="sheet-wrap" id="startWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="startTitle">رحلة جديدة</div>
+      <button class="close" data-close="startWrap">✕</button>
+    </div>
+    <div class="field">
+      <label>المدة</label>
+      <div class="chips" id="durChips"></div>
+      <div class="row2" style="margin-top:10px">
+        <div>
+          <label style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px">مدة تانية (دقايق)</label>
+          <input type="number" id="customDur" min="1" max="180" inputmode="numeric" placeholder="مثلاً 25">
+        </div>
+        <div>
+          <label style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px">السعر (ج.م)</label>
+          <input type="number" id="priceInput" min="0" step="5" inputmode="numeric">
+        </div>
+      </div>
+      <p class="hint" id="startHint">هيخلص الساعة --:--</p>
+    </div>
+    <div class="field">
+      <label>الدفع</label>
+      <div class="seg" id="paySeg">
+        <button data-pay="cash" class="on">كاش</button>
+        <button data-pay="insta">إنستاباي</button>
+      </div>
+    </div>
+    <button class="btn btn-main" id="startBtn">ابدأ الرحلة</button>
+  </div>
+</div>
+
+<!-- settings sheet -->
+<div class="sheet-wrap" id="settingsWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">الإعدادات</div>
+      <button class="close" data-close="settingsWrap">✕</button>
+    </div>
+
+    <div class="field">
+      <label>المدد والأسعار</label>
+      <div id="durRows"></div>
+      <button class="addbtn" id="addDurBtn">+ ضيف مدة</button>
+      <p class="hint">السعر بيتكتب لوحده لما تختار المدة، وتقدر تغيّره قبل ما تبدأ أي رحلة.</p>
+    </div>
+
+    <div class="field">
+      <label>الأنواع والعربيات</label>
+      <div id="vehEditor"></div>
+      <button class="addbtn" id="addGroupBtn">+ ضيف نوع جديد</button>
+      <p class="hint">أي عربية ليها سعر أو مدة خاصة بيها؟ اكتبهم في الخانتين اللي جنبها. لو سيبتهم فاضيين، بتاخد المدة والسعر الافتراضيين.</p>
+    </div>
+
+    <div class="field">
+      <label>المدة الافتراضية</label>
+      <div class="chips" id="defDurChips"></div>
+    </div>
+
+    <div class="field">
+      <label>التنبيه قبل النهاية بـ</label>
+      <div class="seg" id="warnSeg">
+        <button data-warn="1">دقيقة</button>
+        <button data-warn="2">دقيقتين</button>
+        <button data-warn="3">٣ دقايق</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>الصوت</label>
+      <div class="seg" id="soundSeg">
+        <button data-sound="1">شغال</button>
+        <button data-sound="0">مقفول</button>
+      </div>
+      <p class="hint">لو الصوت مش بيطلع، دوس على أي زرار في الصفحة الأول (الآيفون بيقفل الصوت لحد أول لمسة).</p>
+    </div>
+
+    <p class="hint" style="margin-bottom:14px">الرحلات والإعدادات بتتزامن بين كل الموبايلات اللي فاتحة الصفحة. لو النت قطع، الصفحة بتكمل شغل على الموبايل ده لوحده وأول ما النت يرجع بتتزامن لوحدها.</p>
+    <button class="btn btn-ghost" id="syncNowBtn" style="width:100%;margin-bottom:10px">زامن دلوقتي</button>
+    <button class="btn btn-ghost" id="clearDayBtn" style="width:100%;margin-bottom:10px">مسح رحلات النهارده</button>
+    <button class="btn btn-main" data-close="settingsWrap" style="width:100%">تم</button>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="groupWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="groupTitle">نوع</div>
+      <button class="close" data-close="groupWrap">✕</button>
+    </div>
+    <div class="field">
+      <label>اسم النوع</label>
+      <input type="text" id="groupNameInput">
+    </div>
+    <div class="field">
+      <label>العربيات في النوع ده</label>
+      <div id="groupCars"></div>
+      <button class="addbtn" id="addCarBtn">+ ضيف عربية</button>
+      <p class="hint">المدة والسعر اختياريين لكل عربية. لو سيبتهم فاضيين بتاخد المدة والسعر الافتراضيين.</p>
+    </div>
+    <button class="btn btn-main" data-close="groupWrap" style="width:100%">تم</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE = "rideTimerV1";
+
+  /* Firebase Realtime Database (REST). Fill url + path with the project's values.
+     Empty / placeholder url = sync off, page works exactly as a local page. */
+  var SYNC = {
+    url: "https://nour-ride-timer-default-rtdb.firebaseio.com",
+    path: "rt/nr-7k3q9x2m",
+    pollMs: 12000
+  };
+
+  function mkCars(names){
+    return names.map(function(n){ return {n:n, d:null, p:null}; });
+  }
+
+  var DEFAULT_SETTINGS = {
+    defaultDur: 15,
+    durations: [
+      {m:15, p:100}
+    ],
+    warnMin: 2,
+    sound: true,
+    groups: [
+      {name:"درافتات", cars: mkCars(["drift 1","drift 2","drift 3","drift 4","drift 5","drift 6","drift 7","drift 8"])},
+      {name:"حيوانات", cars: mkCars(["fox","panda","elephant","rappit","dog","s.dog"])},
+      {name:"عربيات",  cars: mkCars(["red","new red","new black","black","white"])}
+    ]
+  };
+
+  var state = load();
+  var pending = {vehicle:null, dur:10, price:100, pay:"cash"};
+  var audioCtx = null;
+  var alarmTimer = null;
+  var alarmCount = 0;
+  var warnedIds = {};
+  var muted = {};
+
+  /* ---------------- storage ---------------- */
+  var memoryStore = null;
+  function load(){
+    var s = null;
+    try{ s = JSON.parse(localStorage.getItem(STORE) || "null"); }catch(e){ s = null; }
+    if(!s && memoryStore){ try{ s = JSON.parse(memoryStore); }catch(e){ s = null; } }
+    if(!s || typeof s !== "object") s = {};
+    var st = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
+    // migrate older shapes (prices map / vehicles list) to editable lists
+    if(!Array.isArray(st.durations) || !st.durations.length){
+      var old = st.prices || {};
+      st.durations = Object.keys(old).length
+        ? Object.keys(old).map(function(k){ return {m:Number(k), p:Number(old[k])}; })
+        : DEFAULT_SETTINGS.durations.map(function(d){ return {m:d.m, p:d.p}; });
+    }
+    st.durations = st.durations.map(function(d){ return {m:Number(d.m)||1, p:Number(d.p)||0}; })
+      .sort(function(a,b){ return a.m - b.m; });
+    if(!Array.isArray(st.groups) || !st.groups.length){
+      var src = Array.isArray(st.vehicles) && st.vehicles.length
+        ? st.vehicles.map(function(g){ return {name: g.name || g.g, cars: (g.cars || g.list || []).slice()}; })
+        : DEFAULT_SETTINGS.groups.map(function(g){ return {name: g.name, cars: g.cars.slice()}; });
+      st.groups = src;
+    }
+    st.groups = st.groups.map(function(g){
+      return {
+        name: g.name || "نوع",
+        cars: (g.cars || []).map(function(c){
+          if(typeof c === "string") return {n:c, d:null, p:null};
+          return {n: c.n || c.name || "عربية", d: (c.d == null ? null : Number(c.d)), p: (c.p == null ? null : Number(c.p))};
+        })
+      };
+    });
+    delete st.prices; delete st.vehicles;
+    if(!st.durations.some(function(d){ return d.m === Number(st.defaultDur); })) st.defaultDur = st.durations[0].m;
+    s.settings = st;
+    if(!Array.isArray(s.rides)) s.rides = [];
+    return s;
+  }
+  function persist(){
+    var raw = JSON.stringify(state);
+    try{ localStorage.setItem(STORE, raw); }catch(e){ memoryStore = raw; }
+  }
+
+  // snapshots so save() can tell what actually changed (rides + settings) and queue it for sync
+  var rideSnap = {};
+  var setSnap = null;
+  function snapshotAll(){
+    rideSnap = {};
+    state.rides.forEach(function(r){ rideSnap[r.id] = JSON.stringify(r); });
+    setSnap = JSON.stringify(state.settings);
+    if(!Array.isArray(state.dirty)) state.dirty = [];
+    if(!state.vSeen || typeof state.vSeen !== "object") state.vSeen = {};
+    state.rides.forEach(function(r){ if(r.u === undefined || r.u === null) r.u = Number(r.start) || Date.now(); });
+  }
+  function save(){
+    var now = Date.now();
+    var sig = JSON.stringify(state.settings);
+    if(setSnap === null){ setSnap = sig; }
+    else if(sig !== setSnap){ setSnap = sig; state.setU = now; state.setDirty = true; }
+    var next = {};
+    state.rides.forEach(function(r){
+      var j = JSON.stringify(r);
+      next[r.id] = j;
+      if(rideSnap[r.id] !== j){
+        if(rideSnap[r.id] !== undefined || r.u === undefined) r.u = now;
+        next[r.id] = JSON.stringify(r);
+        if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+      }
+    });
+    rideSnap = next;
+    persist();
+    scheduleSync();
+  }
+
+  /* ---------------- sync (Firebase Realtime Database REST) ----------------
+     Local first: every change is saved on the phone immediately, then queued in
+     state.dirty and pushed when the network is there. A tiny version node per day
+     tells the other phone that something changed, so polling costs almost nothing. */
+  var syncing = null;
+  var syncTimer = null;
+  var syncState = {ok: true};
+
+  function srvBase(){
+    if(!SYNC.url || SYNC.url.indexOf("REPLACE") >= 0) return null;
+    return SYNC.url.replace(/\/+$/, "") + "/" + SYNC.path;
+  }
+  function httpJson(method, url, body){
+    if(typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    var opts = {method: method, cache: "no-store"};
+    var ctrl = null, timer = null;
+    if(body !== undefined){
+      opts.headers = {"Content-Type": "application/json"};
+      opts.body = JSON.stringify(body);
+    }
+    if(typeof AbortController === "function"){
+      ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 9000);
+    }
+    return fetch(url, opts).then(function(res){
+      if(timer) clearTimeout(timer);
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      return res.text();
+    }).then(function(txt){
+      if(!txt) return null;
+      try{ return JSON.parse(txt); }catch(e){ return null; }
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function setSync(status){
+    var row = document.getElementById("syncRow");
+    var chip = document.getElementById("syncChip");
+    var txt = document.getElementById("syncTxt");
+    if(!row || !chip || !txt) return;
+    if(!srvBase()){ row.style.display = "none"; return; }
+    row.style.display = "block";
+    var map = {
+      on:   ["متزامن", "ok"],
+      sync: ["بيزامن…", "busy"],
+      off:  ["أوفلاين · محفوظ على الموبايل", "off"],
+      err:  ["مش قادر يتزامن", "err"]
+    };
+    var m = map[status] || map.off;
+    txt.textContent = m[0];
+    chip.className = "syncchip " + m[1];
+  }
+
+  function rideDay(r){ return todayKey(new Date(Number(r.start) || Date.now())); }
+  function rideById(id){
+    for(var i = 0; i < state.rides.length; i++){ if(state.rides[i].id === id) return state.rides[i]; }
+    return null;
+  }
+  function syncDays(){
+    var set = {};
+    set[todayKey()] = 1;
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    set[todayKey(y)] = 1;
+    state.rides.forEach(function(r){ if(!r.done && !r.del) set[rideDay(r)] = 1; });
+    return Object.keys(set);
+  }
+  function dropDirty(id){
+    if(!Array.isArray(state.dirty)) return;
+    var i = state.dirty.indexOf(id);
+    if(i >= 0) state.dirty.splice(i, 1);
+  }
+
+  function applyRemoteDay(day, obj){
+    if(!obj || typeof obj !== "object") return false;
+    var changed = false;
+    Object.keys(obj).forEach(function(id){
+      var r = obj[id];
+      if(!r || typeof r !== "object") return;
+      var l = rideById(id);
+      var ru = Number(r.u) || 0;
+      if(!l){
+        if(r.del) return;
+        r.u = ru;
+        state.rides.push(r);
+        rideSnap[id] = JSON.stringify(r);
+        dropDirty(id);
+        changed = true;
+        return;
+      }
+      var lu = Number(l.u) || 0;
+      var pendingLocal = (state.dirty || []).indexOf(id) >= 0;
+      if(pendingLocal && lu >= ru) return;
+      if(ru > lu){
+        if(r.del){
+          state.rides = state.rides.filter(function(x){ return x.id !== id; });
+          delete rideSnap[id];
+        }else{
+          Object.keys(l).forEach(function(k){ delete l[k]; });
+          Object.keys(r).forEach(function(k){ l[k] = r[k]; });
+          rideSnap[id] = JSON.stringify(l);
+        }
+        dropDirty(id);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function adoptSettings(d, u){
+    if(!d || typeof d !== "object") return false;
+    if(!Array.isArray(d.groups) || !d.groups.length) return false;
+    if(!Array.isArray(d.durations) || !d.durations.length) return false;
+    var st = Object.assign({}, DEFAULT_SETTINGS, d);
+    st.durations = st.durations.map(function(x){ return {m: Number(x.m) || 1, p: Number(x.p) || 0}; })
+      .sort(function(a,b){ return a.m - b.m; });
+    st.groups = st.groups.map(function(g){
+      return {name: g.name || "نوع", cars: (g.cars || []).map(function(c){
+        if(typeof c === "string") return {n: c, d: null, p: null};
+        return {n: c.n || "عربية", d: (c.d == null ? null : Number(c.d)), p: (c.p == null ? null : Number(c.p))};
+      })};
+    });
+    state.settings = st;
+    state.setU = u;
+    setSnap = JSON.stringify(state.settings);
+    return true;
+  }
+
+  // strictly increasing version stamp, so a phone whose clock is behind still gets seen
+  function bumpVersion(base, d){
+    return httpJson("GET", base + "/v/" + d + ".json").then(function(cur){
+      var next = Math.max(Date.now(), (Number(cur) || 0) + 1);
+      return httpJson("PUT", base + "/v/" + d + ".json", next).then(function(){ return next; });
+    });
+  }
+
+  function pushAll(){
+    var base = srvBase();
+    if(!base) return Promise.resolve();
+    if(navigator.onLine === false) return Promise.reject(new Error("offline"));
+    var byDay = {};
+    (state.dirty || []).slice().forEach(function(id){
+      var r = rideById(id);
+      if(!r) { dropDirty(id); return; }
+      var d = rideDay(r);
+      (byDay[d] = byDay[d] || {})[id] = r;
+    });
+    var jobs = Object.keys(byDay).map(function(d){
+      var payload = byDay[d];
+      var ids = Object.keys(payload);
+      return httpJson("PATCH", base + "/d/" + d + ".json", payload).then(function(){
+        return bumpVersion(base, d);
+      }).then(function(stamp){
+        state.vSeen[d] = stamp;
+        ids.forEach(dropDirty);
+        persist();
+      });
+    });
+    if(state.setDirty){
+      jobs.push(httpJson("PUT", base + "/s.json", {d: state.settings, u: Number(state.setU) || Date.now()}).then(function(){
+        state.setDirty = false;
+        persist();
+      }));
+    }
+    if(!jobs.length) return Promise.resolve();
+    return Promise.all(jobs);
+  }
+
+  function seedDay(base, d, payload){
+    if(!payload) return null;
+    return httpJson("PATCH", base + "/d/" + d + ".json", payload).then(function(){
+      return bumpVersion(base, d);
+    }).then(function(stamp){
+      state.vSeen[d] = stamp;
+      persist();
+    });
+  }
+
+  function pullAll(){
+    var base = srvBase();
+    if(!base) return Promise.resolve();
+    if(navigator.onLine === false) return Promise.reject(new Error("offline"));
+    var changed = false;
+    var days = syncDays();
+    return httpJson("GET", base + "/v.json").then(function(vers){
+      vers = vers || {};
+      var jobs = [];
+      days.forEach(function(d){
+        var rv = Number(vers[d]) || 0;
+        var lv = Number(state.vSeen[d]) || 0;
+        if(!rv){
+          // nothing on the server for this day yet: offer what this phone already has
+          var payload = {};
+          var n = 0;
+          state.rides.forEach(function(r){
+            if(r.del || rideDay(r) !== d) return;
+            payload[r.id] = r; n++;
+          });
+          if(n){ jobs.push(seedDay(base, d, payload)); }
+          return;
+        }
+        if(rv <= lv) return;
+        jobs.push(httpJson("GET", base + "/d/" + d + ".json").then(function(obj){
+          if(applyRemoteDay(d, obj)) changed = true;
+          state.vSeen[d] = rv;
+        }));
+      });
+      return Promise.all(jobs);
+    }).then(function(){
+      return httpJson("GET", base + "/s.json");
+    }).then(function(remote){
+      if(remote && remote.d && Number(remote.u) > (Number(state.setU) || 0) && !state.setDirty){
+        if(adoptSettings(remote.d, Number(remote.u))) changed = true;
+      }
+      if(changed){ persist(); renderAll(); }
+    });
+  }
+
+  function syncNow(){
+    if(!srvBase()) return Promise.resolve();
+    if(syncing) return syncing;
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncing = pushAll().then(function(){
+      return pullAll();
+    }).then(function(){
+      syncing = null;
+      syncState.ok = true;
+      setSync(navigator.onLine === false ? "off" : "on");
+    }, function(){
+      syncing = null;
+      syncState.ok = false;
+      setSync(navigator.onLine === false ? "off" : "err");
+    });
+    return syncing;
+  }
+
+  function scheduleSync(){
+    if(!srvBase()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ syncNow(); }, 700);
+  }
+
+  /* ---------------- helpers ---------------- */
+  function todayKey(d){
+    d = d || new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function pad(n){ return (n<10?"0":"") + n; }
+  function clockTime(ts){
+    var d = new Date(ts);
+    var h = d.getHours(), m = d.getMinutes();
+    var suffix = h < 12 ? "ص" : "م";
+    var h12 = h % 12; if(h12 === 0) h12 = 12;
+    return h12 + ":" + pad(m) + " " + suffix;
+  }
+  function mmss(ms){
+    if(ms < 0) ms = 0;
+    var total = Math.floor(ms/1000);
+    var m = Math.floor(total/60), s = total%60;
+    return m + ":" + pad(s);
+  }
+  function money(n){ return (Math.round(n*100)/100).toLocaleString("en-US"); }
+  function carInfo(name){
+    var found = null;
+    (state.settings.groups || []).forEach(function(g){
+      (g.cars || []).forEach(function(c){ if(c.n === name) found = c; });
+    });
+    return found;
+  }
+  function priceFor(m){
+    var list = state.settings.durations || [];
+    var exact = list.filter(function(d){ return Number(d.m) === Number(m); })[0];
+    if(exact) return Number(exact.p) || 0;
+    if(!list.length) return 0;
+    var best = list.slice().sort(function(a,b){ return Math.abs(a.m-m) - Math.abs(b.m-m); })[0];
+    var rate = (Number(best.p) || 0) / (Number(best.m) || 1);
+    return Math.max(0, Math.round(m * rate / 5) * 5);
+  }
+  function minsWord(n){
+    n = Math.abs(Math.round(n));
+    if(n === 1) return "دقيقة";
+    if(n === 2) return "دقيقتين";
+    if(n >= 3 && n <= 10) return n + " دقايق";
+    return n + " دقيقة";
+  }
+  function carsWord(n){
+    if(n === 1) return "عربية واحدة";
+    if(n === 2) return "عربيتين";
+    if(n >= 3 && n <= 10) return n + " عربيات";
+    return n + " عربية";
+  }
+  function ridesWord(n){
+    if(n === 1) return "رحلة واحدة";
+    if(n === 2) return "رحلتين";
+    if(n >= 3 && n <= 10) return n + " رحلات";
+    return n + " رحلة";
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function el(tag, cls, txt){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(txt !== undefined && txt !== null) e.textContent = txt;
+    return e;
+  }
+  function toast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------------- sound ---------------- */
+  function ensureAudio(){
+    if(audioCtx) { if(audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return null;
+    try{ audioCtx = new Ctx(); }catch(e){ audioCtx = null; }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur, delay, gainVal){
+    if(!state.settings.sound) return;
+    var ctx = ensureAudio();
+    if(!ctx) return;
+    try{
+    var t0 = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gainVal || 0.28, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+    }catch(e){}
+  }
+  function warnSound(){ beep(880,0.14,0); beep(880,0.14,0.22); }
+  function endSound(){
+    beep(1046,0.18,0); beep(784,0.18,0.24); beep(1046,0.18,0.48); beep(784,0.18,0.72);
+  }
+  function vibrate(pattern){ if(navigator.vibrate) { try{ navigator.vibrate(pattern); }catch(e){} } }
+
+  /* ---------------- rendering ---------------- */
+  function activeRides(){ return state.rides.filter(function(r){ return !r.done && !r.del; }); }
+  function todayRides(){
+    var k = todayKey();
+    return state.rides.filter(function(r){ return r.done && !r.del && todayKey(new Date(r.start)) === k; });
+  }
+  function rideTotal(r){
+    var t = Number(r.price) || 0;
+    (r.ext || []).forEach(function(x){ t += Number(x.p) || 0; });
+    return t;
+  }
+  function ridePay(r){ return r.pay === "insta" ? "insta" : "cash"; }
+  function payLabel(p){ return p === "insta" ? "إنستاباي" : "كاش"; }
+  function setPay(id, val){
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    r.pay = (val === "insta") ? "insta" : "cash";
+    save(); render(); tick();
+  }
+
+  function render(){
+    renderActive();
+    renderVehicles();
+    renderLog();
+    renderTotals();
+  }
+
+  function renderTotals(){
+    var list = todayRides();
+    var total = 0, cash = 0, insta = 0;
+    list.forEach(function(r){
+      var t = rideTotal(r);
+      total += t;
+      if(ridePay(r) === "insta") insta += t; else cash += t;
+    });
+    document.getElementById("total").textContent = money(total);
+    document.getElementById("countPill").textContent = ridesWord(list.length);
+    document.getElementById("logCount").textContent = list.length ? ridesWord(list.length) : "";
+    document.getElementById("sumCash").textContent = money(cash) + " ج.م";
+    document.getElementById("sumInsta").textContent = money(insta) + " ج.م";
+    document.getElementById("splitRow").style.display = list.length ? "flex" : "none";
+  }
+
+  function renderActive(){
+    var list = activeRides();
+    var sec = document.getElementById("activeSec");
+    var box = document.getElementById("activeList");
+    sec.style.display = list.length ? "" : "none";
+    document.getElementById("activeCount").textContent = list.length ? String(list.length) : "";
+    box.innerHTML = "";
+    list.forEach(function(r){
+      var card = el("div","ride");
+      card.id = "ride-" + r.id;
+      var head = el("div","ride-head");
+      head.appendChild(el("div","vname", r.v));
+      var st = el("div","state","");
+      st.id = "state-" + r.id;
+      head.appendChild(st);
+      card.appendChild(head);
+
+      var clock = el("div","clock","");
+      clock.id = "clock-" + r.id;
+      card.appendChild(clock);
+
+      var ends = el("div","ends");
+      ends.innerHTML = "بدأت <b>" + clockTime(r.start) + "</b> · بتخلص <b id='ends-" + r.id + "'>" + clockTime(r.end) + "</b>";
+      card.appendChild(ends);
+
+      var pay = el("div","payline");
+      pay.appendChild(el("span","plbl","الدفع"));
+      ["cash","insta"].forEach(function(k){
+        var pb = el("button", "pchip" + (k === "insta" ? " insta" : "") + (ridePay(r) === k ? " on" : ""), payLabel(k));
+        pb.onclick = function(){ setPay(r.id, k); };
+        pay.appendChild(pb);
+      });
+      card.appendChild(pay);
+
+      var btns = el("div","ride-btns");
+      var opts = (state.settings.durations || []).slice().sort(function(a,b){ return a.m - b.m; }).slice(0,2);
+      opts.forEach(function(o){
+        var b = el("button","btn btn-ghost","+" + o.m + " دقيقة");
+        b.onclick = function(){ extend(r.id, o.m); };
+        btns.appendChild(b);
+      });
+      var bf = el("button","btn btn-main","خلص");
+      bf.onclick = function(){ finish(r.id); };
+      btns.appendChild(bf);
+      card.appendChild(btns);
+      box.appendChild(card);
+    });
+  }
+
+  function renderVehicles(){
+    var box = document.getElementById("vehicleGroups");
+    box.innerHTML = "";
+    var busy = {};
+    activeRides().forEach(function(r){ busy[r.v] = r; });
+    state.settings.groups.forEach(function(group){
+      var wrap = el("div","vgroup");
+      wrap.appendChild(el("div","gtitle", group.name));
+      var grid = el("div","vgrid");
+      (group.cars || []).forEach(function(car){
+        var name = car.n;
+        var b = el("button","vbtn");
+        b.appendChild(el("span","", name));
+        if(car.d || (car.p !== null && car.p !== undefined)){
+          var bits = [];
+          if(car.d) bits.push(car.d + " د");
+          if(car.p !== null && car.p !== undefined) bits.push(money(car.p) + " ج.م");
+          b.appendChild(el("span","sub", bits.join(" · ")));
+        }
+        if(busy[name]){
+          b.classList.add("busy");
+          b.appendChild(el("span","sub","شغالة"));
+          b.onclick = function(){
+            toast("العربية دي شغالة بالفعل");
+            var c = document.getElementById("ride-" + busy[name].id);
+            if(c) c.scrollIntoView({behavior:"smooth", block:"center"});
+          };
+        }else{
+          b.onclick = function(){ openStart(name); };
+        }
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+      box.appendChild(wrap);
+    });
+  }
+
+  function renderLog(){
+    var box = document.getElementById("logList");
+    var list = todayRides().slice().sort(function(a,b){ return b.start - a.start; });
+    box.innerHTML = "";
+    if(!list.length){
+      var e = el("div","empty","مفيش رحلات مسجلة النهارده لسه. أول ما تبدأ رحلة وتخلص، هتتسجل هنا بالسعر والوقت.");
+      box.appendChild(e);
+      return;
+    }
+    var wrap = el("div","log");
+    list.forEach(function(r){
+      var row = el("div","entry");
+      var main = el("div","e-main");
+      var top = el("div","e-top");
+      top.appendChild(el("span","e-name", r.v));
+      top.appendChild(el("span","e-price", money(rideTotal(r)) + " ج.م"));
+      main.appendChild(top);
+      var base = Number(r.dur) || Math.round((r.end - r.start)/60000);
+      var extra = (r.ext || []).reduce(function(a,x){ return a + Number(x.m||0); }, 0);
+      main.appendChild(el("div","e-time", clockTime(r.start) + " ← " + clockTime(r.finishedAt)));
+      main.appendChild(el("div","e-sub", minsWord(base) + (extra ? " · اتزودت " + minsWord(extra) : "")));
+      var badge = el("button", "ebadge " + ridePay(r), payLabel(ridePay(r)));
+      badge.setAttribute("aria-label", "غيّر طريقة الدفع");
+      badge.onclick = function(){
+        var next = ridePay(r) === "cash" ? "insta" : "cash";
+        setPay(r.id, next);
+        toast("الدفع: " + payLabel(next));
+      };
+      main.appendChild(badge);
+      row.appendChild(main);
+      var d = el("button","del","✕");
+      d.setAttribute("aria-label","مسح");
+      d.onclick = function(){ removeRide(r.id); };
+      row.appendChild(d);
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+
+  /* ---------------- ticking ---------------- */
+  function tick(){
+    var now = Date.now();
+    var list = activeRides();
+    var needAlarm = false;
+    list.forEach(function(r){
+      var card = document.getElementById("ride-" + r.id);
+      if(!card) return;
+      var clock = document.getElementById("clock-" + r.id);
+      var st = document.getElementById("state-" + r.id);
+      var left = r.end - now;
+      var warnMs = (Number(state.settings.warnMin) || 2) * 60000;
+
+      if(left > 0){
+        clock.textContent = mmss(left);
+        if(left <= warnMs){
+          card.classList.remove("over"); card.classList.add("warn");
+          st.textContent = "باقي " + minsWord(Math.max(1, Math.ceil(left/60000)));
+          if(!warnedIds["w" + r.id]){
+            warnedIds["w" + r.id] = true;
+            warnSound(); vibrate([120,80,120]);
+          }
+        }else{
+          card.classList.remove("warn","over");
+          st.textContent = "شغالة";
+        }
+      }else{
+        card.classList.remove("warn"); card.classList.add("over");
+        clock.textContent = "+" + mmss(-left);
+        st.textContent = "الوقت خلص";
+        if(!muted[r.id]) needAlarm = true;
+        if(!warnedIds["e" + r.id]){
+          warnedIds["e" + r.id] = true;
+          endSound(); vibrate([250,120,250,120,250]);
+        }
+      }
+    });
+    // alarm repeats while a ride is over, up to 12 times
+    if(needAlarm && state.settings.sound){
+      if(!alarmTimer){
+        alarmCount = 0;
+        alarmTimer = setInterval(function(){
+          var stillOver = activeRides().some(function(r){ return r.end - Date.now() <= 0 && !muted[r.id]; });
+          alarmCount++;
+          if(!stillOver || alarmCount > 12){ clearInterval(alarmTimer); alarmTimer = null; return; }
+          endSound();
+        }, 8000);
+      }
+    }else if(alarmTimer){
+      clearInterval(alarmTimer); alarmTimer = null;
+    }
+    // banner
+    var over = list.filter(function(r){ return r.end - now <= 0; });
+    var bar = document.getElementById("warnbar");
+    if(over.length){
+      bar.classList.add("show");
+      document.getElementById("warnbarText").textContent = over.length === 1
+        ? (over[0].v + ": الوقت خلص")
+        : (over.length + " رحلات خلص وقتها");
+    }else{
+      bar.classList.remove("show");
+    }
+    // refresh vehicle busy states occasionally (cheap)
+    if(list.length !== renderVehicles._last){
+      renderVehicles._last = list.length;
+      renderVehicles();
+    }
+  }
+  setInterval(tick, 500);
+
+  /* ---------------- actions ---------------- */
+  function openStart(name){
+    ensureAudio();
+    pending.vehicle = name;
+    document.getElementById("startTitle").textContent = name;
+    var car = carInfo(name);
+    var d = (car && car.d) ? Number(car.d) : (Number(state.settings.defaultDur) || 15);
+    selectDur(d, true);
+    syncPaySeg();
+    openSheet("startWrap");
+  }
+
+  function syncPaySeg(){
+    Array.prototype.forEach.call(document.querySelectorAll("#paySeg button"), function(b){
+      b.classList.toggle("on", b.dataset.pay === pending.pay);
+    });
+  }
+
+  function selectDur(d, resetPrice){
+    pending.dur = d;
+    var chips = document.getElementById("durChips");
+    Array.prototype.forEach.call(chips.children, function(c){
+      c.classList.toggle("on", Number(c.dataset.dur) === d);
+    });
+    document.getElementById("customDur").value = "";
+    if(resetPrice !== false){
+      var car = carInfo(pending.vehicle);
+      document.getElementById("priceInput").value = (car && car.p !== null && car.p !== undefined) ? car.p : priceFor(d);
+    }
+    updateStartHint();
+  }
+
+  function updateStartHint(){
+    var dur = currentDur();
+    var ends = Date.now() + dur*60000;
+    document.getElementById("startHint").textContent = "هتخلص الساعة " + clockTime(ends) + " · بعد " + dur + " دقيقة";
+  }
+
+  function currentDur(){
+    var custom = parseInt(document.getElementById("customDur").value, 10);
+    if(custom > 0) return custom;
+    return pending.dur || 10;
+  }
+
+  function startRide(){
+    var name = pending.vehicle;
+    if(!name) return;
+    if(activeRides().some(function(r){ return r.v === name; })){
+      toast("العربية دي شغالة بالفعل");
+      closeSheet("startWrap");
+      return;
+    }
+    var dur = currentDur();
+    var price = parseFloat(document.getElementById("priceInput").value);
+    if(isNaN(price) || price < 0) price = 0;
+    var now = Date.now();
+    var ride = {id:uid(), v:name, start:now, dur:dur, end:now + dur*60000, price:price, ext:[], pay:(pending.pay === "insta" ? "insta" : "cash"), done:false};
+    state.rides.push(ride);
+    save();
+    closeSheet("startWrap");
+    render();
+    toast(name + " بدأت · بتخلص " + clockTime(ride.end));
+    beep(660,0.1,0); beep(990,0.1,0.14);
+    vibrate(60);
+    var card = document.getElementById("ride-" + ride.id);
+    if(card) card.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  function extend(id, mins){
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    var p = priceFor(mins);
+    r.end = r.end + mins*60000;
+    r.ext = r.ext || [];
+    r.ext.push({m:mins, p:Number(p)});
+    delete warnedIds["w" + r.id];
+    delete warnedIds["e" + r.id];
+    delete muted[r.id];
+    save(); render(); tick();
+    toast("+" + mins + " دقيقة · +" + money(p) + " ج.م");
+    beep(700,0.09,0); vibrate(40);
+  }
+
+  function finish(id){
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    r.done = true;
+    r.finishedAt = Date.now();
+    save(); render(); tick();
+    toast(r.v + " اتسجلت · " + money(rideTotal(r)) + " ج.م");
+    beep(520,0.1,0); beep(780,0.12,0.12);
+  }
+
+  function removeRide(id){
+    if(!window.confirm("تمسح الرحلة دي من السجل؟")) return;
+    var r = rideById(id);
+    if(!r) return;
+    r.del = 1;
+    r.u = Date.now();
+    save(); render(); tick();
+    toast("اتمسحت");
+  }
+
+  /* ---------------- sheets ---------------- */
+  function openSheet(id){ document.getElementById(id).classList.add("open"); }
+  function closeSheet(id){ document.getElementById(id).classList.remove("open"); }
+
+  /* ---------------- settings render ---------------- */
+  function renderSettings(){
+    var s = state.settings;
+
+    var dr = document.getElementById("durRows");
+    dr.innerHTML = "";
+    var dlist = s.durations.slice().sort(function(a,b){ return a.m - b.m; });
+    dlist.forEach(function(d){
+      var row = el("div","mrow");
+      var durInp = document.createElement("input");
+      durInp.type = "number"; durInp.inputMode = "numeric"; durInp.min = "1"; durInp.className = "m-dur";
+      durInp.value = d.m;
+      var priceInp = document.createElement("input");
+      priceInp.type = "number"; priceInp.inputMode = "numeric"; priceInp.min = "0"; priceInp.step = "5"; priceInp.className = "m-price";
+      priceInp.value = d.p;
+      var x = el("button","xbtn","✕");
+      durInp.onchange = function(){
+        var v = parseInt(durInp.value, 10);
+        if(!v || v < 1) v = 1;
+        d.m = v; save(); renderAll();
+      };
+      priceInp.onchange = function(){
+        var v = parseFloat(priceInp.value);
+        if(isNaN(v) || v < 0) v = 0;
+        d.p = v; save();
+      };
+      x.onclick = function(){
+        if(s.durations.length <= 1){ toast("لازم تفضل مدة واحدة على الأقل"); return; }
+        s.durations = s.durations.filter(function(y){ return y !== d; });
+        save(); renderAll();
+      };
+      row.appendChild(durInp);
+      row.appendChild(el("span","unit","دقيقة"));
+      row.appendChild(priceInp);
+      row.appendChild(el("span","unit","ج.م"));
+      row.appendChild(x);
+      dr.appendChild(row);
+    });
+
+    var ve = document.getElementById("vehEditor");
+    ve.innerHTML = "";
+    s.groups.forEach(function(g){
+      var row = el("div","grow");
+      var open = el("button","gopen");
+      open.appendChild(el("span","gname", g.name));
+      open.appendChild(el("span","gcount", carsWord(g.cars.length)));
+      open.onclick = function(){ openGroup(g); };
+      var gx = el("button","xbtn","✕");
+      gx.onclick = function(){
+        if(s.groups.length <= 1){ toast("لازم يفضل نوع واحد على الأقل"); return; }
+        if(!window.confirm("تمسح نوع " + g.name + " وكل عربياته؟")) return;
+        s.groups = s.groups.filter(function(x){ return x !== g; });
+        save(); renderAll();
+      };
+      row.appendChild(open);
+      row.appendChild(gx);
+      ve.appendChild(row);
+    });
+
+    var chips = document.getElementById("defDurChips");
+    chips.innerHTML = "";
+    dlist.forEach(function(d){
+      var c = el("button","chip", String(d.m));
+      c.appendChild(el("small","","دقيقة"));
+      if(Number(s.defaultDur) === Number(d.m)) c.classList.add("on");
+      c.onclick = function(){
+        s.defaultDur = d.m; save(); renderSettings();
+      };
+      chips.appendChild(c);
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("#warnSeg button"), function(b){
+      b.classList.toggle("on", Number(b.dataset.warn) === Number(s.warnMin));
+      b.onclick = function(){
+        s.warnMin = Number(b.dataset.warn); save(); renderSettings(); tick();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#soundSeg button"), function(b){
+      b.classList.toggle("on", String(b.dataset.sound) === (s.sound ? "1" : "0"));
+      b.onclick = function(){
+        s.sound = b.dataset.sound === "1"; save(); renderSettings();
+        if(s.sound){ ensureAudio(); beep(880,0.1,0); }
+      };
+    });
+  }
+
+  var currentGroup = null;
+
+  function openGroup(g){
+    currentGroup = g;
+    renderGroupSheet();
+    openSheet("groupWrap");
+  }
+
+  function renderGroupSheet(){
+    var g = currentGroup;
+    if(!g) return;
+    document.getElementById("groupTitle").textContent = g.name;
+    var nameInp = document.getElementById("groupNameInput");
+    nameInp.value = g.name;
+    nameInp.onchange = function(){
+      var v = nameInp.value.trim();
+      if(!v){ nameInp.value = g.name; return; }
+      g.name = v; document.getElementById("groupTitle").textContent = v;
+      save(); renderVehicles(); renderSettings();
+    };
+
+    var box = document.getElementById("groupCars");
+    box.innerHTML = "";
+    if(!g.cars.length) box.appendChild(el("div","hint","مفيش عربيات في النوع ده. ضيف واحدة من تحت."));
+    g.cars.forEach(function(car, i){
+      var row = el("div","crow");
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.className = "cname"; inp.value = car.n;
+      inp.onchange = function(){
+        var v = inp.value.trim();
+        if(!v){ inp.value = car.n; return; }
+        car.n = v; save(); renderVehicles();
+      };
+      var din = document.createElement("input");
+      din.type = "number"; din.inputMode = "numeric"; din.min = "1"; din.step = "5";
+      din.className = "cdur"; din.placeholder = "مدة";
+      din.value = (car.d === null || car.d === undefined) ? "" : car.d;
+      din.onchange = function(){
+        var raw = din.value.trim();
+        if(raw === ""){ car.d = null; save(); renderVehicles(); return; }
+        var v = parseInt(raw, 10);
+        car.d = (!v || v < 1) ? null : v;
+        save(); renderVehicles();
+      };
+      var pin = document.createElement("input");
+      pin.type = "number"; pin.inputMode = "numeric"; pin.min = "0"; pin.step = "5";
+      pin.className = "cprice"; pin.placeholder = "سعر";
+      pin.value = (car.p === null || car.p === undefined) ? "" : car.p;
+      pin.onchange = function(){
+        var raw = pin.value.trim();
+        if(raw === ""){ car.p = null; save(); renderVehicles(); return; }
+        var v = parseFloat(raw);
+        car.p = (isNaN(v) || v < 0) ? null : v;
+        save(); renderVehicles();
+      };
+      var x = el("button","xbtn","✕");
+      x.onclick = function(){
+        if(!window.confirm("تمسح " + car.n + " من " + g.name + "؟")) return;
+        g.cars.splice(i,1); save(); renderGroupSheet(); renderSettings(); renderVehicles();
+      };
+      row.appendChild(inp);
+      row.appendChild(din);
+      row.appendChild(pin);
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+  }
+
+  function renderAll(){
+    render();
+    buildDurChips();
+    renderSettings();
+  }
+
+  /* ---------------- wire up ---------------- */
+  function buildDurChips(){
+    var chips = document.getElementById("durChips");
+    chips.innerHTML = "";
+    var list = (state.settings.durations || []).slice().sort(function(a,b){ return a.m - b.m; });
+    list.forEach(function(d){
+      var c = el("button","chip", String(d.m));
+      c.dataset.dur = d.m;
+      c.appendChild(el("small","","دقيقة"));
+      c.onclick = function(){ selectDur(d.m, true); };
+      chips.appendChild(c);
+    });
+  }
+
+  document.getElementById("settingsBtn").onclick = function(){ renderSettings(); openSheet("settingsWrap"); };
+  document.getElementById("addDurBtn").onclick = function(){
+    var list = state.settings.durations.slice().sort(function(a,b){ return a.m - b.m; });
+    var last = list[list.length - 1] || {m:10, p:100};
+    var m = last.m + 5;
+    state.settings.durations.push({m:m, p:priceFor(m)});
+    save(); renderAll();
+  };
+  document.getElementById("addGroupBtn").onclick = function(){
+    var g = {name:"نوع جديد", cars:[]};
+    state.settings.groups.push(g);
+    save(); renderAll();
+    openGroup(g);
+  };
+  document.getElementById("addCarBtn").onclick = function(){
+    if(!currentGroup) return;
+    currentGroup.cars.push({n:"عربية " + (currentGroup.cars.length + 1), d:null, p:null});
+    save(); renderGroupSheet(); renderSettings(); renderVehicles();
+  };
+  document.getElementById("startBtn").onclick = startRide;
+  Array.prototype.forEach.call(document.querySelectorAll("#paySeg button"), function(b){
+    b.onclick = function(){ pending.pay = (b.dataset.pay === "insta") ? "insta" : "cash"; syncPaySeg(); };
+  });
+  document.getElementById("warnbarBtn").onclick = function(){
+    activeRides().forEach(function(r){ if(r.end - Date.now() <= 0) muted[r.id] = true; });
+    document.getElementById("warnbar").classList.remove("show");
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function(b){
+    b.onclick = function(){ closeSheet(b.dataset.close); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".sheet-wrap"), function(w){
+    w.addEventListener("click", function(e){ if(e.target === w) w.classList.remove("open"); });
+  });
+
+  document.getElementById("customDur").addEventListener("input", function(){
+    Array.prototype.forEach.call(document.getElementById("durChips").children, function(c){ c.classList.remove("on"); });
+    var d = parseInt(this.value, 10);
+    if(d > 0) document.getElementById("priceInput").value = priceFor(d);
+    updateStartHint();
+  });
+
+  document.getElementById("clearDayBtn").onclick = function(){
+    if(!window.confirm("تمسح كل رحلات النهارده؟ الإجمالي هيبدأ من صفر.")) return;
+    var k = todayKey();
+    var now = Date.now();
+    state.rides.forEach(function(r){
+      if(todayKey(new Date(r.start)) === k && !r.del){ r.del = 1; r.u = now; }
+    });
+    save(); render(); tick();
+    closeSheet("settingsWrap");
+    toast("اتمسحت رحلات النهارده");
+  };
+
+  // unlock audio on first touch
+  ["pointerdown","touchstart","click"].forEach(function(ev){
+    document.addEventListener(ev, function(){ ensureAudio(); }, {once:true, passive:true});
+  });
+
+  // re-render when coming back to the page
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ tick(); renderTotals(); syncNow(); } });
+
+  // persist before leaving
+  window.addEventListener("pagehide", save);
+
+  // keep the phone's copy small: two weeks of rides, and delete markers for 10 days.
+  // everything older stays on the server per-day documents.
+  (function prune(){
+    var now = Date.now();
+    state.rides = state.rides.filter(function(r){
+      if(r.del) return (now - (Number(r.u) || 0)) < 10*24*3600*1000;
+      if(!r.done) return true;
+      return (now - (Number(r.start) || 0)) < 14*24*3600*1000;
+    });
+  })();
+
+  snapshotAll();
+
+  // one-time: rides that were saved on this phone before syncing existed get queued too
+  if(!state.mig1){
+    state.mig1 = 1;
+    var keepDays = syncDays();
+    state.rides.forEach(function(r){
+      if(r.del || keepDays.indexOf(rideDay(r)) < 0) return;
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+    });
+    state.setDirty = true;
+    if(!state.setU) state.setU = Date.now();
+    persist();
+  }
+
+  buildDurChips();
+  render();
+  renderSettings();
+  tick();
+
+  document.getElementById("syncNowBtn").onclick = function(){
+    closeSheet("settingsWrap");
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncNow().then(function(){ toast(syncState.ok ? "تم التزامن" : "مش قادر يتزامن دلوقتي، البيانات محفوظة على الموبايل"); });
+  };
+
+  if(srvBase()){
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncNow();
+    (function pollLoop(){
+      var wait = activeRides().length ? 6000 : SYNC.pollMs;
+      setTimeout(function(){
+        if(!document.hidden) syncNow();
+        pollLoop();
+      }, wait);
+    })();
+    window.addEventListener("online", function(){ syncNow(); });
+    window.addEventListener("offline", function(){ setSync("off"); });
+  }else{
+    setSync("off");
+  }
+})();
+</script>
+</body>
+</html>
