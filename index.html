@@ -251,6 +251,36 @@
   }
   .warnbar.show{display:flex}
   .warnbar button{background:rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;font-weight:800;color:#fff;font-size:15px}
+
+  /* ---------- day close + history ---------- */
+  #dayPill{color:#8fa3bd;font-weight:700}
+  .daybox{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px}
+  .daybox .hint{margin:0 0 12px}
+  .daybtns{display:flex;gap:8px}
+  .closegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cbox{background:#f7f9fb;border-radius:14px;padding:10px 12px;border:1px solid #eceff3}
+  .cbox .clbl{display:block;font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .cbox .cval{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .cbox.cash .cval{color:var(--green-d)}
+  .cbox.insta .cval{color:#124c9c}
+  .cbox.tot{background:#e7f6ee;border-color:#c9ebd8}
+  .cbox.tot .cval{color:var(--green-d)}
+  .cbox.due{background:#fdf0d6;border-color:#f3dfb4}
+  .cbox.due .cval{color:#8a5b00}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 2px 2px;font-size:15px}
+  .mhead b{font-size:16px}
+  .mhead .mval{font-weight:800;font-variant-numeric:tabular-nums}
+  .msub{font-size:12.5px;color:var(--muted);margin:0 2px 8px}
+  .daycard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px}
+  .daycard .dtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .daycard .dname{font-weight:800;font-size:16px}
+  .daycard .dtot{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+  .daycard .dsub{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+  .daycard .drlist{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+  .daycard .dr{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#3b4552;padding:3px 0}
+  .daycard .dr .rp{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .warnhint{background:#fdf0d6;color:#8a5b00;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:600;margin-top:10px}
 </style>
 </head>
 <body>
@@ -258,7 +288,7 @@
 <div class="top">
   <div class="top-row">
     <div>
-      <span class="lbl">إجمالي النهارده</span>
+      <span class="lbl">إجمالي اليوم<span id="dayPill"></span></span>
       <span class="amt"><b id="total">0</b><small>ج.م</small></span>
     </div>
     <div class="right-side">
@@ -295,6 +325,17 @@
   <section>
     <h2>خلصت النهارده <span class="n" id="logCount"></span></h2>
     <div id="logList"></div>
+  </section>
+
+  <section>
+    <h2>تقفيل اليوم <span class="n">بإيدك، مش بالساعة</span></h2>
+    <div class="daybox">
+      <p class="hint" id="dayHint"></p>
+      <div class="daybtns">
+        <button class="btn btn-main" id="closeDayBtn">خلّصت اليوم</button>
+        <button class="btn btn-ghost" id="daysBtn">الأيام</button>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -424,6 +465,32 @@
   </div>
 </div>
 
+<!-- close day sheet -->
+<div class="sheet-wrap" id="closeWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="closeTitle">تقفيلة اليوم</div>
+      <button class="close" data-close="closeWrap">✕</button>
+    </div>
+    <div id="closeBody"></div>
+    <p class="hint" style="margin:12px 2px 14px">بعد ما تقفل، اليوم بيتحفظ في «الأيام» ويبدأ يوم جديد فاضي. الرحلات نفسها مش بتتمسح.</p>
+    <button class="btn btn-main" id="closeDayOk" style="width:100%;margin-bottom:10px">اقفل اليوم وابدأ يوم جديد</button>
+    <button class="btn btn-ghost" data-close="closeWrap" style="width:100%">إلغاء</button>
+  </div>
+</div>
+
+<!-- days / history sheet -->
+<div class="sheet-wrap" id="daysWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">الأيام</div>
+      <button class="close" data-close="daysWrap">✕</button>
+    </div>
+    <div id="daysBody"></div>
+    <button class="btn btn-ghost" data-close="daysWrap" style="width:100%;margin-top:14px">تم</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -502,6 +569,9 @@
     if(!st.durations.some(function(d){ return d.m === Number(st.defaultDur); })) st.defaultDur = st.durations[0].m;
     s.settings = st;
     if(!Array.isArray(s.rides)) s.rides = [];
+    if(!s.closed || typeof s.closed !== "object" || Array.isArray(s.closed)) s.closed = {};
+    if(!Array.isArray(s.closedDirty)) s.closedDirty = [];
+    if(!s.day || typeof s.day !== "object" || !s.day.id) s.day = null;
     return s;
   }
   function persist(){
@@ -526,6 +596,7 @@
     if(setSnap === null){ setSnap = sig; }
     else if(sig !== setSnap){ setSnap = sig; state.setU = now; state.setDirty = true; }
     var next = {};
+    var touched = {};
     state.rides.forEach(function(r){
       var j = JSON.stringify(r);
       next[r.id] = j;
@@ -533,9 +604,11 @@
         if(rideSnap[r.id] !== undefined || r.u === undefined) r.u = now;
         next[r.id] = JSON.stringify(r);
         if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+        if(r.dk) touched[r.dk] = 1;
       }
     });
     rideSnap = next;
+    Object.keys(touched).forEach(function(dk){ refreshClosedDay(dk); });
     persist();
     scheduleSync();
   }
@@ -596,17 +669,19 @@
     chip.className = "syncchip " + m[1];
   }
 
-  function rideDay(r){ return todayKey(new Date(Number(r.start) || Date.now())); }
+  function rideDay(r){ return r.dk || todayKey(new Date(Number(r.start) || Date.now())); }
   function rideById(id){
     for(var i = 0; i < state.rides.length; i++){ if(state.rides[i].id === id) return state.rides[i]; }
     return null;
   }
   function syncDays(){
     var set = {};
-    set[todayKey()] = 1;
-    var y = new Date(); y.setDate(y.getDate() - 1);
-    set[todayKey(y)] = 1;
-    state.rides.forEach(function(r){ if(!r.done && !r.del) set[rideDay(r)] = 1; });
+    set[state.day.id] = 1;
+    state.rides.forEach(function(r){
+      if(r.del) return;
+      var d = rideDay(r);
+      if(!r.done || (state.dirty || []).indexOf(r.id) >= 0) set[d] = 1;
+    });
     return Object.keys(set);
   }
   function dropDirty(id){
@@ -626,6 +701,7 @@
       if(!l){
         if(r.del) return;
         r.u = ru;
+        if(!r.dk) r.dk = todayKey(new Date(Number(r.start) || Date.now()));
         state.rides.push(r);
         rideSnap[id] = JSON.stringify(r);
         dropDirty(id);
@@ -714,6 +790,19 @@
         persist();
       }));
     }
+    if(state.dayDirty && !state.dayP){
+      var daySig = JSON.stringify(state.day);
+      jobs.push(httpJson("PUT", base + "/day.json", state.day).then(function(){
+        if(JSON.stringify(state.day) === daySig){ state.dayDirty = false; persist(); }
+      }));
+    }
+    (state.closedDirty || []).slice().forEach(function(id){
+      var rec = state.closed[id];
+      if(!rec){ dropClosedDirty(id); return; }
+      jobs.push(httpJson("PUT", base + "/c/" + id + ".json", rec).then(function(){
+        dropClosedDirty(id); persist();
+      }));
+    });
     if(!jobs.length) return Promise.resolve();
     return Promise.all(jobs);
   }
@@ -733,8 +822,18 @@
     if(!base) return Promise.resolve();
     if(navigator.onLine === false) return Promise.reject(new Error("offline"));
     var changed = false;
-    var days = syncDays();
-    return httpJson("GET", base + "/v.json").then(function(vers){
+    var days = null;
+    return httpJson("GET", base + "/day.json").then(function(remote){
+      // both phones have to agree on which day is open before any ride is filed
+      if(remote && remote.id){
+        var ru = Number(remote.u) || 0, lu = Number(state.day.u) || 0;
+        if(ru > lu || state.dayP){ adoptDay(remote); changed = true; }
+      }else if(state.dayP){
+        promoteDay(); changed = true;
+      }
+      days = syncDays();
+      return httpJson("GET", base + "/v.json");
+    }).then(function(vers){
       vers = vers || {};
       var jobs = [];
       days.forEach(function(d){
@@ -763,6 +862,16 @@
     }).then(function(remote){
       if(remote && remote.d && Number(remote.u) > (Number(state.setU) || 0) && !state.setDirty){
         if(adoptSettings(remote.d, Number(remote.u))) changed = true;
+      }
+      return httpJson("GET", base + "/c.json");
+    }).then(function(remote){
+      if(remote && typeof remote === "object"){
+        Object.keys(remote).forEach(function(id){
+          var rec = remote[id];
+          if(!rec || typeof rec !== "object" || !rec.closedAt) return;
+          var l = state.closed[id];
+          if(!l || (Number(rec.u) || 0) > (Number(l.u) || 0)){ state.closed[id] = rec; changed = true; }
+        });
       }
       if(changed){ persist(); renderAll(); }
     });
@@ -898,10 +1007,11 @@
 
   /* ---------------- rendering ---------------- */
   function activeRides(){ return state.rides.filter(function(r){ return !r.done && !r.del; }); }
-  function todayRides(){
-    var k = todayKey();
-    return state.rides.filter(function(r){ return r.done && !r.del && todayKey(new Date(r.start)) === k; });
+  function dayRides(dk){
+    dk = dk || state.day.id;
+    return state.rides.filter(function(r){ return r.done && !r.del && rideDay(r) === dk; });
   }
+  function todayRides(){ return dayRides(state.day.id); }
   function rideTotal(r){
     var t = Number(r.price) || 0;
     (r.ext || []).forEach(function(x){ t += Number(x.p) || 0; });
@@ -991,6 +1101,7 @@
     renderVehicles();
     renderLog();
     renderTotals();
+    renderDayBox();
   }
 
   function renderTotals(){
@@ -1010,6 +1121,16 @@
     document.getElementById("sumUnpaid").textContent = money(unpaid) + " ج.م";
     document.getElementById("unpaidChip").style.display = unpaid > 0 ? "inline-flex" : "none";
     document.getElementById("splitRow").style.display = list.length ? "flex" : "none";
+    updateDayPill();
+  }
+
+  var pillTxt = null;
+  function updateDayPill(){
+    var dp = document.getElementById("dayPill");
+    if(!dp) return;
+    var od = new Date(Number(state.day.openedAt) || Date.now());
+    var txt = (todayKey(od) !== todayKey()) ? " · من " + od.getDate() + "/" + (od.getMonth() + 1) : "";
+    if(txt !== pillTxt){ pillTxt = txt; dp.textContent = txt; }
   }
 
   function renderActive(){
@@ -1172,9 +1293,280 @@
     box.appendChild(wrap);
   }
 
+  /* ---------------- days: one open day at a time ----------------
+     The day never rolls over by itself. It stays open, total and all, until
+     «خلّصت اليوم» is tapped, so a shift that runs past midnight stays one day.
+     Every ride carries the key of the day it was started in (r.dk). */
+  function newDayId(base){
+    var id = base, n = 2;
+    while(state.closed && state.closed[id]){ id = base + "-" + n; n++; }
+    return id;
+  }
+
+  function initDay(){
+    var now = Date.now();
+    var win = now - 14*3600*1000;  // one shift: rides from the last 14 hours stay in one day
+    if(!Array.isArray(state.dirty)) state.dirty = [];
+    if(!state.day){
+      var starts = state.rides.filter(function(r){ return !r.del; }).map(function(r){ return Number(r.start) || 0; })
+        .filter(function(t){ return t >= win; });
+      state.day = {
+        id: "tmp-" + todayKey() + "-" + Math.random().toString(36).slice(2, 7),
+        openedAt: starts.length ? Math.min.apply(null, starts) : now,
+        u: now
+      };
+      state.dayP = true;      // invented here: a real day from the other phone wins over it
+      state.dayDirty = false;
+    }
+    if(typeof state.dayP !== "boolean") state.dayP = false;
+    var opened = Number(state.day.openedAt) || now;
+    state.rides.forEach(function(r){
+      if(r.del || r.dk) return;
+      var t = Number(r.start) || now;
+      r.dk = (t >= win) ? state.day.id : todayKey(new Date(t));
+      if(r.dk === state.day.id && t < opened) opened = t;
+      if(r.u === undefined || r.u === null) r.u = t;
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+    });
+    if(opened !== Number(state.day.openedAt)){
+      state.day.openedAt = opened;
+      if(!state.dayP) state.dayDirty = true;
+    }
+  }
+
+  function moveRidesToDay(from, to){
+    if(!from || from === to) return;
+    state.rides.forEach(function(r){
+      if(r.dk !== from || state.closed[r.dk]) return;   // a closed day keeps its own rides
+      r.dk = to;
+      r.u = Date.now();
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+    });
+  }
+
+  function adoptDay(remote){
+    var old = state.day && state.day.id;
+    state.day = {
+      id: String(remote.id),
+      openedAt: Number(remote.openedAt) || Date.now(),
+      u: Number(remote.u) || Date.now()
+    };
+    state.dayP = false;
+    state.dayDirty = false;
+    moveRidesToDay(old, state.day.id);
+  }
+
+  // nothing on the server yet: this phone's day becomes the real one and gets pushed
+  function promoteDay(){
+    var old = state.day.id;
+    var base = todayKey(new Date(Number(state.day.openedAt) || Date.now()));
+    state.day.id = newDayId(base);
+    state.day.u = Date.now();
+    state.dayP = false;
+    state.dayDirty = true;
+    moveRidesToDay(old, state.day.id);
+  }
+
+  function dropClosedDirty(id){
+    var i = (state.closedDirty || []).indexOf(id);
+    if(i >= 0) state.closedDirty.splice(i, 1);
+  }
+
+  // a closed day keeps its numbers right if a ride of that day is edited later
+  function refreshClosedDay(dk){
+    var rec = state.closed[dk];
+    if(!rec) return;
+    var list = dayRides(dk);
+    if(!list.length) return;   // rides already pruned on this phone: leave the saved numbers alone
+    var s = daySummary(list);
+    if(s.total === Number(rec.total) && s.cash === Number(rec.cash) &&
+       s.insta === Number(rec.insta) && s.unpaid === Number(rec.unpaid) &&
+       s.count === Number(rec.count)) return;
+    rec.total = s.total; rec.cash = s.cash; rec.insta = s.insta; rec.unpaid = s.unpaid;
+    rec.count = s.count; rec.u = Date.now();
+    if(state.closedDirty.indexOf(dk) < 0) state.closedDirty.push(dk);
+  }
+
+  var WEEKDAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+  function dateOfDayId(id){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(id || ""));
+    if(!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  function dayLabel(id){
+    var d = dateOfDayId(id);
+    if(!d) return "يوم";
+    var tail = String(id).replace(/^\d{4}-\d{2}-\d{2}/, "").replace(/^-/, "");
+    return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + (tail ? " · تقفيلة " + tail : "");
+  }
+  function monthKeyOf(rec){
+    var d = dateOfDayId(rec && rec.id);
+    if(!d) d = new Date(Number(rec && rec.closedAt) || Date.now());
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+  }
+  function monthLabel(mk){
+    var parts = String(mk).split("-");
+    return MONTHS[(Number(parts[1]) || 1) - 1] + " " + parts[0];
+  }
+
+  function daySummary(list){
+    var s = {total: 0, cash: 0, insta: 0, unpaid: 0, count: list.length};
+    list.forEach(function(r){
+      var v = rideTotal(r);
+      s.total += v;
+      if(ridePay(r) === "insta") s.insta += v; else s.cash += v;
+      if(!ridePaid(r)) s.unpaid += v;
+    });
+    return s;
+  }
+
+  function renderDayBox(){
+    var s = daySummary(dayRides(state.day.id));
+    var od = new Date(Number(state.day.openedAt) || Date.now());
+    var when = (todayKey(od) === todayKey() ? "" : od.getDate() + "/" + (od.getMonth() + 1) + " ") + clockTime(od.getTime());
+    document.getElementById("dayHint").textContent =
+      "اليوم مفتوح من " + when + " · " + ridesWord(s.count) + " · " + money(s.total) + " ج.م. " +
+      "مش بيتقفل لوحده الساعة 12، بيفضل مفتوح لحد ما تدوس «خلّصت اليوم».";
+  }
+
+  function openCloseSheet(){
+    var list = dayRides(state.day.id);
+    var s = daySummary(list);
+    var running = activeRides();
+    document.getElementById("closeTitle").textContent = "تقفيلة " + dayLabel(state.day.id);
+    var body = document.getElementById("closeBody");
+    body.innerHTML = "";
+    var grid = el("div", "closegrid");
+    function cell(lbl, val, cls){
+      var c = el("div", "cbox" + (cls ? " " + cls : ""));
+      c.appendChild(el("span", "clbl", lbl));
+      c.appendChild(el("b", "cval", val));
+      grid.appendChild(c);
+    }
+    cell("كاش", money(s.cash) + " ج.م", "cash");
+    cell("إنستاباي", money(s.insta) + " ج.م", "insta");
+    cell("الإجمالي", money(s.total) + " ج.م", "tot");
+    cell("لسه متحصّلش", money(s.unpaid) + " ج.م", s.unpaid > 0 ? "due" : "");
+    body.appendChild(grid);
+    body.appendChild(el("div", "hint", ridesWord(s.count) + " في اليوم ده."));
+    var ok = document.getElementById("closeDayOk");
+    if(running.length){
+      var names = running.map(function(r){ return r.v; }).join("، ");
+      body.appendChild(el("div", "warnhint", "فيه " + ridesWord(running.length) + " لسه شغالة (" + names + "). اقفلها الأول، وبعدين اقفل اليوم."));
+      ok.disabled = true;
+    }else{
+      ok.disabled = false;
+    }
+    openSheet("closeWrap");
+  }
+
+  function closeDay(){
+    if(activeRides().length){
+      toast("فيه رحلة لسه شغالة، اقفلها الأول");
+      return;
+    }
+    var now = Date.now();
+    var id = state.day.id;
+    var s = daySummary(dayRides(id));
+    state.closed[id] = {
+      id: id,
+      openedAt: Number(state.day.openedAt) || now,
+      closedAt: now,
+      total: s.total, cash: s.cash, insta: s.insta, unpaid: s.unpaid, count: s.count,
+      u: now
+    };
+    if(state.closedDirty.indexOf(id) < 0) state.closedDirty.push(id);
+    state.day = {id: newDayId(todayKey()), openedAt: now, u: now};
+    state.dayP = false;
+    state.dayDirty = true;
+    save();
+    renderAll();
+    tick();
+    closeSheet("closeWrap");
+    toast("اتقفل اليوم · الإجمالي " + money(s.total) + " ج.م · بدأ يوم جديد");
+    beep(620, 0.1, 0); beep(880, 0.12, 0.13); vibrate(60);
+  }
+
+  var openCards = {};
+
+  function dayCard(rec){
+    var card = el("div", "daycard");
+    var top = el("div", "dtop");
+    top.appendChild(el("span", "dname", dayLabel(rec.id)));
+    top.appendChild(el("span", "dtot", money(Number(rec.total) || 0) + " ج.م"));
+    card.appendChild(top);
+    var sub = el("div", "dsub");
+    sub.appendChild(el("span", "", "كاش " + money(Number(rec.cash) || 0)));
+    sub.appendChild(el("span", "", "إنستاباي " + money(Number(rec.insta) || 0)));
+    sub.appendChild(el("span", "", ridesWord(Number(rec.count) || 0)));
+    if(Number(rec.unpaid)) sub.appendChild(el("span", "", "لسه متحصّلش " + money(Number(rec.unpaid))));
+    sub.appendChild(el("span", "", "اتقفل " + clockTime(Number(rec.closedAt) || Date.now())));
+    card.appendChild(sub);
+    var rides = dayRides(rec.id).slice().sort(function(a, b){ return a.start - b.start; });
+    if(rides.length){
+      var btn = el("button", "addbtn", openCards[rec.id] ? "اخفي الرحلات" : "اعرض الرحلات");
+      btn.onclick = function(){
+        openCards[rec.id] = !openCards[rec.id];
+        renderDays();
+      };
+      card.appendChild(btn);
+      if(openCards[rec.id]){
+        var dl = el("div", "drlist");
+        rides.forEach(function(r){
+          var row = el("div", "dr");
+          row.appendChild(el("span", "", r.v + " · " + clockTime(r.start) + (ridePaid(r) ? "" : " · لسه متحصّلش")));
+          row.appendChild(el("span", "rp", money(rideTotal(r)) + " ج.م"));
+          dl.appendChild(row);
+        });
+        card.appendChild(dl);
+      }
+    }
+    return card;
+  }
+
+  function renderDays(){
+    var box = document.getElementById("daysBody");
+    box.innerHTML = "";
+    var ids = Object.keys(state.closed || {}).filter(function(id){
+      return state.closed[id] && state.closed[id].closedAt;
+    });
+    ids.sort(function(a, b){
+      return (Number(state.closed[b].closedAt) || 0) - (Number(state.closed[a].closedAt) || 0);
+    });
+    if(!ids.length){
+      box.appendChild(el("div", "empty", "مفيش أيام مقفولة لسه. لما تدوس «خلّصت اليوم» اليوم بيتحفظ هنا وتقدر تشوفه في أي وقت."));
+      return;
+    }
+    var byMonth = {};
+    ids.forEach(function(id){
+      var mk = monthKeyOf(state.closed[id]);
+      (byMonth[mk] = byMonth[mk] || []).push(state.closed[id]);
+    });
+    Object.keys(byMonth).sort().reverse().forEach(function(mk){
+      var list = byMonth[mk];
+      var t = {total: 0, cash: 0, insta: 0, unpaid: 0, count: 0};
+      list.forEach(function(r){
+        t.total += Number(r.total) || 0; t.cash += Number(r.cash) || 0;
+        t.insta += Number(r.insta) || 0; t.unpaid += Number(r.unpaid) || 0;
+        t.count += Number(r.count) || 0;
+      });
+      var head = el("div", "mhead");
+      head.appendChild(el("b", "", monthLabel(mk)));
+      head.appendChild(el("span", "mval", money(t.total) + " ج.م"));
+      box.appendChild(head);
+      box.appendChild(el("div", "msub",
+        "إجمالي الشهر · " + ridesWord(t.count) + " · كاش " + money(t.cash) + " · إنستاباي " + money(t.insta) +
+        (t.unpaid ? " · لسه متحصّلش " + money(t.unpaid) : "")));
+      list.forEach(function(rec){ box.appendChild(dayCard(rec)); });
+    });
+  }
+
   /* ---------------- ticking ---------------- */
   function tick(){
     var now = Date.now();
+    updateDayPill();
     var list = activeRides();
     var needAlarm = false;
     list.forEach(function(r){
@@ -1302,7 +1694,7 @@
     var price = parseFloat(document.getElementById("priceInput").value);
     if(isNaN(price) || price < 0) price = 0;
     var now = Date.now();
-    var ride = {id:uid(), v:name, start:now, dur:dur, end:now + dur*60000, price:price, ext:[], pay:(pending.pay === "insta" ? "insta" : "cash"), paid:!!pending.paid, swaps:[], done:false};
+    var ride = {id:uid(), v:name, start:now, dur:dur, end:now + dur*60000, price:price, ext:[], pay:(pending.pay === "insta" ? "insta" : "cash"), paid:!!pending.paid, swaps:[], done:false, dk:state.day.id};
     state.rides.push(ride);
     save();
     closeSheet("startWrap");
@@ -1546,6 +1938,9 @@
     currentGroup.cars.push({n:"عربية " + (currentGroup.cars.length + 1), d:null, p:null});
     save(); renderGroupSheet(); renderSettings(); renderVehicles();
   };
+  document.getElementById("closeDayBtn").onclick = openCloseSheet;
+  document.getElementById("closeDayOk").onclick = closeDay;
+  document.getElementById("daysBtn").onclick = function(){ renderDays(); openSheet("daysWrap"); };
   document.getElementById("startBtn").onclick = startRide;
   Array.prototype.forEach.call(document.querySelectorAll("#paySeg button"), function(b){
     b.onclick = function(){ pending.pay = (b.dataset.pay === "insta") ? "insta" : "cash"; syncPaySeg(); };
@@ -1573,11 +1968,11 @@
   });
 
   document.getElementById("clearDayBtn").onclick = function(){
-    if(!window.confirm("تمسح كل رحلات النهارده؟ الإجمالي هيبدأ من صفر.")) return;
-    var k = todayKey();
+    if(!window.confirm("تمسح كل رحلات اليوم المفتوح؟ الإجمالي هيبدأ من صفر.")) return;
+    var k = state.day.id;
     var now = Date.now();
     state.rides.forEach(function(r){
-      if(todayKey(new Date(r.start)) === k && !r.del){ r.del = 1; r.u = now; }
+      if(rideDay(r) === k && !r.del){ r.del = 1; r.u = now; }
     });
     save(); render(); tick();
     closeSheet("settingsWrap");
@@ -1590,7 +1985,7 @@
   });
 
   // re-render when coming back to the page
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ tick(); renderTotals(); syncNow(); } });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ tick(); renderTotals(); renderDayBox(); syncNow(); } });
 
   // persist before leaving
   window.addEventListener("pagehide", save);
@@ -1605,6 +2000,8 @@
       return (now - (Number(r.start) || 0)) < 14*24*3600*1000;
     });
   })();
+
+  initDay();
 
   snapshotAll();
 
