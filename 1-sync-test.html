@@ -1,0 +1,2663 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>عداد الرحلات</title>
+<style>
+  :root{
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --ink:#10151f;
+    --muted:#6b7684;
+    --line:#e3e8ee;
+    --green:#0f9d58;
+    --green-d:#0b7a44;
+    --amber:#f0a020;
+    --red:#e23b3b;
+    --red-d:#b32626;
+    --blue:#1f6feb;
+    --shadow:0 2px 10px rgba(16,21,31,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);
+    font-size:17px;line-height:1.4;
+    padding-bottom:40px;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+
+  /* ---------- top bar ---------- */
+  .top{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,#0f172a,#182338);
+    color:#fff;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
+  }
+  .top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .lbl{display:block;font-size:13px;color:#9fb0c7;letter-spacing:.2px}
+  .amt{display:flex;align-items:baseline;gap:6px;font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .amt small{font-size:15px;font-weight:600;color:#c9d6e8;white-space:nowrap;flex:0 0 auto}
+  .right-side{display:flex;align-items:center;gap:10px}
+  .pill{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:13px;color:#dbe6f5;white-space:nowrap}
+  .icon-btn{
+    width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.12);
+    display:grid;place-items:center;font-size:20px;line-height:1
+  }
+  .icon-btn:active{background:rgba(255,255,255,.25)}
+  .split{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .split .sp{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border-radius:999px;padding:4px 11px;font-size:13px;color:#dbe6f5;font-weight:600}
+  .split .sp b{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+  .split .sp .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .split .sp.cash .dot{background:#7ee2a8}
+  .split .sp.insta .dot{background:#7cc0ff}
+  .syncrow{display:none;margin-top:8px}
+  .syncrow .fullsync{margin-inline-start:8px;border:0;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.16);color:#eaf1fa;padding:5px 12px}
+  .syncrow .fullsync:active{background:rgba(255,255,255,.3)}
+  .syncchip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;color:#dbe6f5;white-space:nowrap}
+  .syncchip i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#9fb0c7}
+  .syncchip.ok i{background:#7ee2a8}
+  .syncchip.busy i{background:#ffd166}
+  .syncchip.err i{background:#ff9f9f}
+  .syncchip.off i{background:#9fb0c7}
+
+  /* ---------- payment ---------- */
+  .payline{display:flex;align-items:center;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+  .payline .plbl{font-size:13px;color:var(--muted);font-weight:700}
+  .pchip{min-height:40px;padding:0 16px;border-radius:12px;background:#f1f4f8;font-weight:800;font-size:14px;border:2px solid transparent;color:#5b6675}
+  .pchip.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .pchip.on.insta{background:#e8f2ff;border-color:var(--blue);color:#124c9c}
+  .ebadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;border-radius:999px;padding:4px 10px;margin-top:7px;border:0}
+  .ebadge.cash{background:#e7f6ee;color:var(--green-d)}
+  .ebadge.insta{background:#e8f2ff;color:#124c9c}
+  .ebadge.paid{background:#e7f6ee;color:var(--green-d)}
+  .ebadge.unpaid{background:#fdf0d6;color:#8a5b00}
+  .ebadges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .ebadges .ebadge{margin-top:0}
+  .pchip.due{background:#fdf0d6;border-color:var(--amber);color:#8a5b00}
+  .swapbtn{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;background:#eef2f7;color:#26303d;border-radius:11px;padding:8px 13px;min-height:36px;font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .swapbtn:active{background:#e2e8f0}
+  .swgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .swgroup{grid-column:1/-1;font-size:12.5px;font-weight:800;color:var(--muted);margin:8px 2px 0}
+  @media(min-width:520px){.swgrid{grid-template-columns:repeat(3,1fr)}}
+  .swbtn{min-height:62px;border-radius:14px;background:#f1f4f8;font-weight:800;font-size:16px;border:2px solid transparent;padding:6px 4px;word-break:break-word;line-height:1.15}
+  .swbtn .sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+  .swbtn.cur{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .swbtn.cur .sub{color:var(--green-d)}
+  .swbtn.busy{background:#f6f8fa;color:#9aa5b3}
+  .swbtn.busy .sub{color:#a9b3bf}
+
+  /* ---------- layout ---------- */
+  main{max-width:720px;margin:0 auto;padding:14px 14px 0}
+  section{margin-bottom:22px}
+  h2{
+    font-size:15px;font-weight:700;color:var(--muted);
+    margin:0 4px 10px;display:flex;align-items:center;justify-content:space-between
+  }
+  h2 .n{font-weight:600;color:#98a3b1;font-size:13px}
+
+  /* ---------- active rides ---------- */
+  .ride{
+    background:var(--card);border-radius:18px;padding:14px 14px 12px;
+    box-shadow:var(--shadow);margin-bottom:12px;border:2px solid transparent;
+    transition:border-color .2s,background .2s;
+  }
+  .ride.warn{border-color:var(--amber);background:#fffaf0}
+  .ride.over{border-color:var(--red);background:#fff4f4}
+  .ride-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .vname{font-size:19px;font-weight:800;letter-spacing:-.2px}
+  .state{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:#eef2f7;color:#5b6675;white-space:nowrap}
+  .ride.warn .state{background:#fdf0d6;color:#8a5b00}
+  .ride.over .state{background:#fde0e0;color:var(--red-d)}
+  .clock{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;margin:6px 0 2px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+  .ride.warn .clock{color:#a86a00}
+  .ride.over .clock{color:var(--red)}
+  .ends{font-size:14px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .ends b{color:var(--ink);font-weight:700}
+  .ride-btns{display:flex;gap:8px;margin-top:12px}
+  .btn{
+    flex:1;min-height:52px;border-radius:14px;font-size:16px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-ghost{background:#eef2f7;color:#26303d}
+  .btn-ghost:active{background:#e2e8f0}
+  .btn-main{background:var(--green);color:#fff;box-shadow:0 2px 8px rgba(15,157,88,.28)}
+  .btn-main:active{background:var(--green-d)}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-red:active{background:var(--red-d)}
+  .btn-blue{background:var(--blue);color:#fff}
+
+  .empty{
+    background:#fff;border-radius:16px;padding:18px 16px;color:var(--muted);
+    font-size:15px;text-align:center;box-shadow:var(--shadow)
+  }
+
+  /* ---------- vehicle grid ---------- */
+  .vgroup{margin-bottom:14px}
+  .vgroup .gtitle{font-size:13px;font-weight:700;color:var(--muted);margin:0 4px 8px}
+  .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(min-width:520px){.vgrid{grid-template-columns:repeat(4,1fr)}}
+  .vbtn{
+    background:var(--card);border-radius:16px;min-height:64px;padding:8px 6px;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:15px;font-weight:700;text-align:center;line-height:1.15;word-break:break-word;
+    border:2px solid transparent;
+  }
+  .vbtn:active{background:#eef2f7}
+  .vbtn.busy{background:#f1f4f8;color:#9aa5b3;border-color:#e3e8ee}
+  .vbtn .sub{font-size:11px;font-weight:600;color:var(--muted)}
+  .vbtn.busy .sub{color:#a9b3bf}
+
+  /* ---------- log ---------- */
+  .log{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .entry{
+    display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)
+  }
+  .entry:last-child{border-bottom:0}
+  .entry .e-main{flex:1;min-width:0}
+  .entry .e-name{font-weight:700;font-size:16px}
+  .entry .e-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .entry .e-time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .entry .e-price{font-weight:800;font-size:16px;white-space:nowrap}
+  .del{
+    width:38px;height:38px;border-radius:12px;background:#f6f8fa;color:#9aa5b3;
+    display:grid;place-items:center;font-size:16px;flex:0 0 auto
+  }
+  .del:active{background:#fde0e0;color:var(--red)}
+
+  /* ---------- sheets ---------- */
+  .sheet-wrap{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(10,14,22,.45);opacity:0;pointer-events:none;transition:opacity .18s
+  }
+  .sheet-wrap.open{opacity:1;pointer-events:auto}
+  .sheet{
+    width:100%;max-width:720px;background:#fff;border-radius:22px 22px 0 0;
+    padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(12px);transition:transform .18s;max-height:92vh;overflow:auto
+  }
+  .sheet-wrap.open .sheet{transform:translateY(0)}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .sheet-title{font-size:20px;font-weight:800}
+  .close{width:40px;height:40px;border-radius:12px;background:#f1f4f8;display:grid;place-items:center;font-size:18px;color:#5b6675}
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:7px}
+  .chip{
+    min-height:56px;border-radius:14px;background:#f1f4f8;font-weight:800;font-size:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2px solid transparent
+  }
+  .chip small{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .chip.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .chip.on small{color:var(--green-d)}
+  .row2{display:flex;gap:10px}
+  .row2 > div{flex:1}
+  input[type=number],input[type=text]{
+    width:100%;min-height:54px;border-radius:14px;border:2px solid var(--line);
+    background:#fff;padding:0 14px;font-size:18px;font-weight:700;color:var(--ink);
+    font-family:inherit;text-align:center
+  }
+  input:focus{outline:none;border-color:var(--blue)}
+  .hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
+  .sheet .btn-main{width:100%;min-height:58px;font-size:18px;border-radius:16px}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;min-height:52px;border-radius:14px;background:#f1f4f8;font-weight:700;font-size:15px;border:2px solid transparent}
+  .seg button.on{background:#e7f6ee;border-color:var(--green);color:var(--green-d)}
+  .addbtn{width:100%;min-height:50px;border-radius:14px;background:#eef2f7;color:#26303d;font-weight:700;font-size:15px;margin-top:8px}
+  .addbtn:active{background:#e2e8f0}
+  .mrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .mrow input{min-height:50px;font-size:16px;text-align:center}
+  .mrow .m-dur{flex:0 0 74px}
+  .mrow .m-price{flex:1;min-width:70px}
+  .mrow .unit{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .xbtn{width:44px;height:44px;border-radius:12px;background:#f6f8fa;color:#a2acb8;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+  .xbtn:active{background:#fde0e0;color:var(--red)}
+  .gblock{background:#f7f9fb;border-radius:14px;padding:10px;margin-bottom:10px;border:1px solid #eceff3}
+  .grow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .gopen{flex:1;min-height:58px;border-radius:14px;background:#f7f9fb;border:1px solid #eceff3;
+    display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px;text-align:right}
+  .gopen:active{background:#eef2f7}
+  .gopen .gname{font-weight:800;font-size:16px}
+  .gopen .gcount{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .ghead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .ghead input{flex:1;min-height:48px;font-size:16px;font-weight:700;text-align:right;padding:0 12px}
+  .cgrid{display:grid;grid-template-columns:1fr;gap:6px}
+  .crow{display:flex;align-items:center;gap:4px}
+  .crow input.cname{flex:1;min-width:0;min-height:50px;font-size:15px;padding:0 10px;text-align:right}
+  .crow input.cprice{flex:0 0 74px;min-height:50px;font-size:14px;padding:0 4px}
+  .crow input.cdur{flex:0 0 62px;min-height:50px;font-size:14px;padding:0 4px}
+  .crow .xbtn{width:38px;height:38px;font-size:13px;border-radius:10px}
+  .addcar{width:100%;min-height:44px;border-radius:12px;background:#eef2f7;font-weight:700;font-size:14px;color:#26303d;margin-top:8px}
+  .addcar:active{background:#e2e8f0}
+  .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .price-grid .p{display:flex;align-items:center;gap:8px;background:#f7f9fb;border-radius:14px;padding:8px 10px}
+  .price-grid .p span{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .price-grid .p input{min-height:46px;font-size:16px}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:#10151f;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;
+    opacity:0;pointer-events:none;transition:all .2s;z-index:80;max-width:88vw;text-align:center
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .warnbar{
+    background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;
+    display:none;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:15px
+  }
+  .warnbar.show{display:flex}
+  .warnbar button{background:rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;font-weight:800;color:#fff;font-size:15px}
+
+  /* ---------- day close + history ---------- */
+  #dayPill{color:#8fa3bd;font-weight:700}
+  .daybox{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px}
+  .daybox .hint{margin:0 0 12px}
+  .daybtns{display:flex;gap:8px}
+  .closegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cbox{background:#f7f9fb;border-radius:14px;padding:10px 12px;border:1px solid #eceff3}
+  .cbox .clbl{display:block;font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .cbox .cval{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .cbox.cash .cval{color:var(--green-d)}
+  .cbox.insta .cval{color:#124c9c}
+  .cbox.tot{background:#e7f6ee;border-color:#c9ebd8}
+  .cbox.tot .cval{color:var(--green-d)}
+  .cbox.due{background:#fdf0d6;border-color:#f3dfb4}
+  .cbox.due .cval{color:#8a5b00}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 2px 2px;font-size:15px}
+  .mhead b{font-size:16px}
+  .mhead .mval{font-weight:800;font-variant-numeric:tabular-nums}
+  .msub{font-size:12.5px;color:var(--muted);margin:0 2px 8px}
+  .daycard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px}
+  .daycard .dtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .daycard .dname{font-weight:800;font-size:16px}
+  .daycard .dtot{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+  .daycard .dsub{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+  .daycard .drlist{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+  .daycard .dr{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#3b4552;padding:3px 0}
+  .daycard .dr .rp{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .warnhint{background:#fdf0d6;color:#8a5b00;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:600;margin-top:10px}
+
+  /* ---------- cancelled rides + car counts ---------- */
+  .vbtn{position:relative}
+  .vbtn .vcount{
+    position:absolute;top:4px;inset-inline-start:5px;
+    background:#e7f6ee;color:var(--green-d);border-radius:999px;
+    padding:0 6px;font-size:10.5px;font-weight:800;line-height:16px;min-width:20px;text-align:center
+  }
+  .vbtn.busy .vcount{background:#eef2f7;color:#8b96a3}
+  .btn-cancel{background:#fff6f6;color:var(--red-d);border:2px solid #fbd9d9;margin-top:8px}
+  .btn-cancel:active{background:#fde6e6}
+  .entry.cancelled{background:#fbfcfd}
+  .entry.cancelled .e-name{color:#7d8894}
+  .entry.cancelled .e-time,.entry.cancelled .e-sub{color:#a9b3bf}
+  .entry.cancelled .e-price{color:#a9b3bf;text-decoration:line-through}
+  .ebadge.cancel{background:#eef1f5;color:#5b6675}
+  .e-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .smallbtn{min-height:38px;padding:0 12px;border-radius:12px;background:#f6f8fa;color:#5b6675;font-weight:800;font-size:13px;white-space:nowrap}
+  .smallbtn:active{background:#e2e8f0}
+  .daycard .dr .rp.canc{text-decoration:line-through}
+  .syncchip.ctl{background:rgba(255,209,102,.22);color:#ffe6b5}
+  body.viewonly .daybox .daybtns .btn-main{display:none}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-row">
+    <div>
+      <span class="lbl">إجمالي اليوم<span id="dayPill"></span></span>
+      <span class="amt"><b id="total">0</b><small>ج.م</small></span>
+    </div>
+    <div class="right-side">
+      <span class="pill" id="countPill">0 رحلة</span>
+      <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙︎</button>
+    </div>
+  </div>
+  <div class="split" id="splitRow" style="display:none">
+    <span class="sp cash"><span class="dot"></span>كاش <b id="sumCash">0</b></span>
+    <span class="sp insta"><span class="dot"></span>إنستاباي <b id="sumInsta">0</b></span>
+    <span class="sp unpaid" id="unpaidChip" style="display:none"><span class="dot"></span>لسه متحصّلش <b id="sumUnpaid">0</b></span>
+  </div>
+  <div class="syncrow" id="syncRow">
+    <span class="syncchip off" id="syncChip"><i></i><span id="syncTxt">…</span></span>
+    <button class="syncchip fullsync" id="fullSyncBtn" aria-label="مزامنة كاملة مع السيرفر">⟳ مزامنة كاملة</button>
+  </div>
+  <div class="syncrow" id="ctlRow" style="display:none">
+    <button class="syncchip ctl" id="ctlChip">👁 الموبايل ده للمشاهدة · اكتب كود المتحكم</button>
+  </div>
+</div>
+
+<main>
+  <div class="warnbar" id="warnbar">
+    <span id="warnbarText">في رحلة خلص وقتها</span>
+    <button id="warnbarBtn">تمام</button>
+  </div>
+
+  <section id="activeSec" style="display:none">
+    <h2>رحلات شغالة <span class="n" id="activeCount"></span></h2>
+    <div id="activeList"></div>
+  </section>
+
+  <section>
+    <h2>ابدأ رحلة <span class="n" id="startHintTop">دوس على العربية</span></h2>
+    <div id="vehicleGroups"></div>
+  </section>
+
+  <section>
+    <h2>خلصت النهارده <span class="n" id="logCount"></span></h2>
+    <div id="logList"></div>
+  </section>
+
+  <section>
+    <h2>تقفيل اليوم <span class="n">بإيدك، مش بالساعة</span></h2>
+    <div class="daybox">
+      <p class="hint" id="dayHint"></p>
+      <div class="daybtns">
+        <button class="btn btn-main" id="closeDayBtn">خلّصت اليوم</button>
+        <button class="btn btn-ghost" id="daysBtn">الأيام</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- start sheet -->
+<div class="sheet-wrap" id="startWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="startTitle">رحلة جديدة</div>
+      <button class="close" data-close="startWrap">✕</button>
+    </div>
+    <p class="hint" id="startCount" style="margin:-6px 2px 12px"></p>
+    <div class="field">
+      <label>المدة</label>
+      <div class="chips" id="durChips"></div>
+      <div class="row2" style="margin-top:10px">
+        <div>
+          <label style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px">مدة تانية (دقايق)</label>
+          <input type="number" id="customDur" min="1" max="180" inputmode="numeric" placeholder="مثلاً 25">
+        </div>
+        <div>
+          <label style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px">السعر (ج.م)</label>
+          <input type="number" id="priceInput" min="0" step="5" inputmode="numeric">
+        </div>
+      </div>
+      <p class="hint" id="startHint">هيخلص الساعة --:--</p>
+    </div>
+    <div class="field">
+      <label>الدفع</label>
+      <div class="seg" id="paySeg">
+        <button data-pay="cash" class="on">كاش</button>
+        <button data-pay="insta">إنستاباي</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>التحصيل</label>
+      <div class="seg" id="paidSeg">
+        <button data-paid="0" class="on">لسه متحصّلش</button>
+        <button data-paid="1">اتدفع</button>
+      </div>
+      <p class="hint">لو خدت الفلوس مع بداية الرحلة، دوس «اتدفع». لو لسه، سيبها وتقدر تحوّلها بعدين من الرحلة أو من السجل.</p>
+    </div>
+    <button class="btn btn-main" id="startBtn">ابدأ الرحلة</button>
+  </div>
+</div>
+
+<!-- settings sheet -->
+<div class="sheet-wrap" id="settingsWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">الإعدادات</div>
+      <button class="close" data-close="settingsWrap">✕</button>
+    </div>
+
+    <div class="field">
+      <label>المدد والأسعار</label>
+      <div id="durRows"></div>
+      <button class="addbtn" id="addDurBtn">+ ضيف مدة</button>
+      <p class="hint">السعر بيتكتب لوحده لما تختار المدة، وتقدر تغيّره قبل ما تبدأ أي رحلة.</p>
+    </div>
+
+    <div class="field">
+      <label>الأنواع والعربيات</label>
+      <div id="vehEditor"></div>
+      <button class="addbtn" id="addGroupBtn">+ ضيف نوع جديد</button>
+      <p class="hint">أي عربية ليها سعر أو مدة خاصة بيها؟ اكتبهم في الخانتين اللي جنبها. لو سيبتهم فاضيين، بتاخد المدة والسعر الافتراضيين.</p>
+    </div>
+
+    <div class="field">
+      <label>المدة الافتراضية</label>
+      <div class="chips" id="defDurChips"></div>
+    </div>
+
+    <div class="field">
+      <label>التنبيه قبل النهاية بـ</label>
+      <div class="seg" id="warnSeg">
+        <button data-warn="1">دقيقة</button>
+        <button data-warn="2">دقيقتين</button>
+        <button data-warn="3">٣ دقايق</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>الصوت</label>
+      <div class="seg" id="soundSeg">
+        <button data-sound="1">شغال</button>
+        <button data-sound="0">مقفول</button>
+      </div>
+      <p class="hint">لو الصوت مش بيطلع، دوس على أي زرار في الصفحة الأول (الآيفون بيقفل الصوت لحد أول لمسة).</p>
+    </div>
+
+    <div class="field">
+      <label>كود المتحكم</label>
+      <button class="addbtn" id="ctlOpenBtn" style="margin-top:0">كود المتحكم</button>
+      <p class="hint" id="ctlStateHint"></p>
+    </div>
+
+    <p class="hint" style="margin-bottom:14px">الرحلات والإعدادات بتتزامن بين كل الموبايلات اللي فاتحة الصفحة. لو النت قطع، الصفحة بتكمل شغل على الموبايل ده لوحده وأول ما النت يرجع بتتزامن لوحدها.</p>
+    <button class="btn btn-ghost" id="syncNowBtn" style="width:100%;margin-bottom:10px">زامن دلوقتي</button>
+    <button class="btn btn-ghost" id="clearDayBtn" style="width:100%;margin-bottom:10px">مسح رحلات النهارده</button>
+    <button class="btn btn-main" data-close="settingsWrap" style="width:100%">تم</button>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="groupWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="groupTitle">نوع</div>
+      <button class="close" data-close="groupWrap">✕</button>
+    </div>
+    <div class="field">
+      <label>اسم النوع</label>
+      <input type="text" id="groupNameInput">
+    </div>
+    <div class="field">
+      <label>العربيات في النوع ده</label>
+      <div id="groupCars"></div>
+      <button class="addbtn" id="addCarBtn">+ ضيف عربية</button>
+      <p class="hint">المدة والسعر اختياريين لكل عربية. لو سيبتهم فاضيين بتاخد المدة والسعر الافتراضيين.</p>
+    </div>
+    <button class="btn btn-main" data-close="groupWrap" style="width:100%">تم</button>
+  </div>
+</div>
+
+<!-- swap sheet -->
+<div class="sheet-wrap" id="swapWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="swapTitle">بدّل العربية</div>
+      <button class="close" data-close="swapWrap">✕</button>
+    </div>
+    <p class="hint" id="swapHint" style="margin-bottom:14px"></p>
+    <div class="swgrid" id="swapGrid"></div>
+    <button class="btn btn-ghost" data-close="swapWrap" style="width:100%;margin-top:14px">إلغاء</button>
+  </div>
+</div>
+
+<!-- close day sheet -->
+<div class="sheet-wrap" id="closeWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="closeTitle">تقفيلة اليوم</div>
+      <button class="close" data-close="closeWrap">✕</button>
+    </div>
+    <div id="closeBody"></div>
+    <p class="hint" style="margin:12px 2px 14px">بعد ما تقفل، اليوم بيتحفظ في «الأيام» ويبدأ يوم جديد فاضي. الرحلات نفسها مش بتتمسح.</p>
+    <button class="btn btn-main" id="closeDayOk" style="width:100%;margin-bottom:10px">اقفل اليوم وابدأ يوم جديد</button>
+    <button class="btn btn-ghost" data-close="closeWrap" style="width:100%">إلغاء</button>
+  </div>
+</div>
+
+<!-- days / history sheet -->
+<div class="sheet-wrap" id="daysWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">الأيام</div>
+      <button class="close" data-close="daysWrap">✕</button>
+    </div>
+    <div id="daysBody"></div>
+    <button class="btn btn-ghost" data-close="daysWrap" style="width:100%;margin-top:14px">تم</button>
+  </div>
+</div>
+
+<!-- controller sheet -->
+<div class="sheet-wrap" id="ctlWrap">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">كود المتحكم</div>
+      <button class="close" data-close="ctlWrap">✕</button>
+    </div>
+    <p class="hint" id="ctlHint"></p>
+    <div class="field" style="margin-top:14px">
+      <label>الكود</label>
+      <input type="text" id="ctlInput" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="مثلاً 1234">
+    </div>
+    <button class="btn btn-main" id="ctlSaveBtn">حفظ</button>
+    <button class="btn btn-ghost" id="ctlClearBtn" style="width:100%;margin-top:8px;display:none">شيل الكود · كل الموبايلات تتحكم</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var DB_BASE = "https://mock-db.invalid/rt/mock";
+  var MK = "mockdb-v1";
+  var offline = /(\?|&)offline=1/.test(location.search);
+  function tk(d){ d=d||new Date(); var p=function(n){return (n<10?"0":"")+n;}; return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+  function back(n){ var d=new Date(); d.setDate(d.getDate()-n); return tk(d); }
+  var T0 = Date.now();
+  function ride(o){
+    return {id:o.id, v:o.v, start:o.start, dur:15, end:o.start+15*60000, price:100, ext:[], pay:o.pay||"cash", paid:o.paid!==false, swaps:[], done:o.done!==false, dk:o.dk, u:T0-90000};
+  }
+  function seed(){
+    var today = tk(), yest = back(1);
+    var db = {};
+    db.day = {id: today, openedAt: T0 - 3*3600*1000, u: T0 - 2*3600*1000};
+    var dT = {}, dY = {};
+    var names = ["drift 1","drift 2","fox","red","panda","drift 3","black"];
+    for(var i=0;i<7;i++){
+      dT["t"+i] = ride({id:"t"+i, v:names[i], start: T0-(7-i)*35*60000, dk:today, done: i<6, pay:(i%2?"insta":"cash")});
+    }
+    var namesY = ["drift 1","drift 2","drift 3","drift 4","drift 5","fox","panda","red","black","elephant"];
+    for(var j=0;j<10;j++){
+      dY["y"+j] = ride({id:"y"+j, v:namesY[j], start: T0-20*3600*1000+j*18*60000, dk:yest, done: j<9});
+    }
+    db.d = {}; db.d[today] = dT; db.d[yest] = dY;
+    db.v = {}; db.v[today] = T0-2*3600*1000; db.v[yest] = T0-19*3600*1000;
+    localStorage.setItem(MK, JSON.stringify(db));
+  }
+  if(!localStorage.getItem(MK)) seed();
+  function db(){ try{ return JSON.parse(localStorage.getItem(MK)||"{}"); }catch(e){ return {}; } }
+  function saveDb(o){ localStorage.setItem(MK, JSON.stringify(o)); }
+  function nodeGet(root, parts){ var n=root; for(var i=0;i<parts.length;i++){ if(!n||typeof n!=="object") return null; n=n[parts[i]]; if(n===undefined) return null; } return n; }
+  function nodeSet(root, parts, val){ var n=root; for(var i=0;i<parts.length-1;i++){ var k=parts[i]; if(!n[k]||typeof n[k]!=="object") n[k]={}; n=n[k]; } n[parts[parts.length-1]]=val; return root; }
+  function clone(v){ return v===undefined?null:JSON.parse(JSON.stringify(v)); }
+  function handle(method, url, body){
+    var path = url.split("?")[0].replace(DB_BASE, "").replace(/\.json$/,"");
+    var parts = path.split("/").filter(Boolean);
+    var d = db();
+    if(method === "GET") return clone(parts.length ? nodeGet(d, parts) : d);
+    if(method === "PUT"){ if(!parts.length){ d = body||{}; } else { nodeSet(d, parts, body==null?null:body); } saveDb(d); return clone(body); }
+    if(method === "PATCH"){
+      var target = (parts.length ? nodeGet(d,parts) : d) || {};
+      if(typeof target !== "object") target = {};
+      Object.keys(body||{}).forEach(function(k){ if(body[k]===null) delete target[k]; else target[k]=body[k]; });
+      if(parts.length) nodeSet(d, parts, target); else d = target;
+      saveDb(d); return clone(target);
+    }
+    if(method === "DELETE"){ if(parts.length){ var par=nodeGet(d,parts.slice(0,-1))||{}; delete par[parts[parts.length-1]]; saveDb(d); } return null; }
+    return null;
+  }
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    url = String(url); opts = opts || {};
+    if(url.indexOf("identitytoolkit") >= 0 || url.indexOf("securetoken") >= 0){
+      return Promise.resolve(new Response(JSON.stringify({idToken:"mock-token", refreshToken:"mock-refresh", expiresIn:"3600", id_token:"mock-token", refresh_token:"mock-refresh", access_token:"mock-token", user_id:"mock"}), {status:200, headers:{"Content-Type":"application/json"}}));
+    }
+    if(url.indexOf(DB_BASE) === 0){
+      if(offline) return Promise.reject(new Error("offline (sim)"));
+      var body = null;
+      if(opts.body){ try{ body = JSON.parse(opts.body); }catch(e){ body = null; } }
+      var out = handle(String(opts.method||"GET").toUpperCase(), url, body);
+      return Promise.resolve(new Response(JSON.stringify(out), {status:200, headers:{"Content-Type":"application/json"}}));
+    }
+    if(realFetch) return realFetch(url, opts);
+    return Promise.reject(new Error("blocked"));
+  };
+  window.__mock = {db:db, save:saveDb, seed:function(){ localStorage.removeItem(MK); seed(); }, today:tk, yesterday:function(){ return back(1); }};
+  var b = document.createElement("div");
+  b.textContent = "TEST PAGE · بيانات وهمية مش بياناتك" + (offline ? " · أوفلاين" : "");
+  b.style.cssText = "position:fixed;z-index:99999;bottom:0;left:0;right:0;background:#111;color:#fff;font:12px/1.6 system-ui;text-align:center;padding:2px";
+  document.addEventListener("DOMContentLoaded", function(){ document.body.appendChild(b); });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+
+  var STORE = "rideTimerV1";
+
+  /* Firebase Realtime Database (REST). Fill url + path with the project's values.
+     Empty / placeholder url = sync off, page works exactly as a local page. */
+  var SYNC = {
+    url: "https://mock-db.invalid",
+    path: "rt/mock",
+    pollMs: 12000,
+    /* the database only answers signed-in callers: every phone gets its own
+       anonymous account the first time it opens the page, and keeps it. */
+    apiKey: "AIzaSyDoJ7D5o3Lyi2WVv6ABjUI066L7kikHTIg",
+    projectId: "nour-ride-timer",
+    appId: "1:178096802152:web:b3cd07795412615f5baedd",
+    /* App Check site key; empty = App Check off */
+    appCheckSiteKey: ""
+  };
+
+  function mkCars(names){
+    return names.map(function(n){ return {n:n, d:null, p:null}; });
+  }
+
+  var DEFAULT_SETTINGS = {
+    defaultDur: 15,
+    durations: [
+      {m:15, p:100}
+    ],
+    warnMin: 2,
+    sound: true,
+    groups: [
+      {name:"درافتات", cars: mkCars(["drift 1","drift 2","drift 3","drift 4","drift 5","drift 6","drift 7","drift 8"])},
+      {name:"حيوانات", cars: mkCars(["fox","panda","elephant","rappit","dog","s.dog"])},
+      {name:"عربيات",  cars: mkCars(["red","new red","new black","black","white"])}
+    ]
+  };
+
+  var state = load();
+  var pending = {vehicle:null, dur:10, price:100, pay:"cash", paid:false};
+  var audioCtx = null;
+  var alarmTimer = null;
+  var alarmCount = 0;
+  var warnedIds = {};
+  var muted = {};
+
+  /* ---------------- storage ---------------- */
+  var memoryStore = null;
+  function load(){
+    var s = null;
+    try{ s = JSON.parse(localStorage.getItem(STORE) || "null"); }catch(e){ s = null; }
+    if(!s && memoryStore){ try{ s = JSON.parse(memoryStore); }catch(e){ s = null; } }
+    if(!s || typeof s !== "object") s = {};
+    var st = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
+    // migrate older shapes (prices map / vehicles list) to editable lists
+    if(!Array.isArray(st.durations) || !st.durations.length){
+      var old = st.prices || {};
+      st.durations = Object.keys(old).length
+        ? Object.keys(old).map(function(k){ return {m:Number(k), p:Number(old[k])}; })
+        : DEFAULT_SETTINGS.durations.map(function(d){ return {m:d.m, p:d.p}; });
+    }
+    st.durations = st.durations.map(function(d){ return {m:Number(d.m)||1, p:Number(d.p)||0}; })
+      .sort(function(a,b){ return a.m - b.m; });
+    if(!Array.isArray(st.groups) || !st.groups.length){
+      var src = Array.isArray(st.vehicles) && st.vehicles.length
+        ? st.vehicles.map(function(g){ return {name: g.name || g.g, cars: (g.cars || g.list || []).slice()}; })
+        : DEFAULT_SETTINGS.groups.map(function(g){ return {name: g.name, cars: g.cars.slice()}; });
+      st.groups = src;
+    }
+    st.groups = st.groups.map(function(g){
+      return {
+        name: g.name || "نوع",
+        cars: (g.cars || []).map(function(c){
+          if(typeof c === "string") return {n:c, d:null, p:null};
+          return {n: c.n || c.name || "عربية", d: (c.d == null ? null : Number(c.d)), p: (c.p == null ? null : Number(c.p))};
+        })
+      };
+    });
+    delete st.prices; delete st.vehicles;
+    if(!st.durations.some(function(d){ return d.m === Number(st.defaultDur); })) st.defaultDur = st.durations[0].m;
+    s.settings = st;
+    if(!Array.isArray(s.rides)) s.rides = [];
+    if(!s.closed || typeof s.closed !== "object" || Array.isArray(s.closed)) s.closed = {};
+    if(!Array.isArray(s.closedDirty)) s.closedDirty = [];
+    if(!s.day || typeof s.day !== "object" || !s.day.id) s.day = null;
+    return s;
+  }
+  function persist(){
+    var raw = JSON.stringify(state);
+    try{ localStorage.setItem(STORE, raw); }catch(e){ memoryStore = raw; }
+  }
+
+  // snapshots so save() can tell what actually changed (rides + settings) and queue it for sync
+  var rideSnap = {};
+  var setSnap = null;
+  function snapshotAll(){
+    rideSnap = {};
+    state.rides.forEach(function(r){ rideSnap[r.id] = JSON.stringify(r); });
+    setSnap = JSON.stringify(state.settings);
+    if(!Array.isArray(state.dirty)) state.dirty = [];
+    if(!state.vSeen || typeof state.vSeen !== "object") state.vSeen = {};
+    state.rides.forEach(function(r){ if(r.u === undefined || r.u === null) r.u = Number(r.start) || Date.now(); });
+  }
+  function save(){
+    var now = Date.now();
+    var sig = JSON.stringify(state.settings);
+    if(setSnap === null){ setSnap = sig; }
+    else if(sig !== setSnap){ setSnap = sig; state.setU = now; state.setDirty = true; }
+    var next = {};
+    var touched = {};
+    state.rides.forEach(function(r){
+      var j = JSON.stringify(r);
+      next[r.id] = j;
+      if(rideSnap[r.id] !== j){
+        if(rideSnap[r.id] !== undefined || r.u === undefined) r.u = now;
+        next[r.id] = JSON.stringify(r);
+        if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+        if(r.dk) touched[r.dk] = 1;
+      }
+    });
+    rideSnap = next;
+    Object.keys(touched).forEach(function(dk){ refreshClosedDay(dk); });
+    persist();
+    scheduleSync();
+  }
+
+  /* ---------------- sync (Firebase Realtime Database REST) ----------------
+     Local first: every change is saved on the phone immediately, then queued in
+     state.dirty and pushed when the network is there. A tiny version node per day
+     tells the other phone that something changed, so polling costs almost nothing. */
+  var syncing = null;
+  var syncTimer = null;
+  var syncState = {ok: true};
+
+  function srvBase(){
+    if(!SYNC.url || SYNC.url.indexOf("REPLACE") >= 0) return null;
+    return SYNC.url.replace(/\/+$/, "") + "/" + SYNC.path;
+  }
+  /* ---------------- sign-in (silent, anonymous) ----------------
+     Nothing is asked of the person using the page. The first load creates an
+     anonymous account for that phone and stores its refresh token, so later
+     loads reuse the same account and only renew the short-lived token. */
+  var AUTH = {k: "rideTimerAuth1", token: null, exp: 0, refresh: null, busy: null};
+  var AC = {token: null, exp: 0, busy: null, ready: false, started: false};
+
+  function authLoad(){
+    try{
+      var a = JSON.parse(localStorage.getItem(AUTH.k) || "null");
+      if(a && a.r){ AUTH.refresh = a.r; AUTH.token = a.t || null; AUTH.exp = Number(a.e) || 0; }
+    }catch(e){}
+  }
+  function authSave(){
+    try{ localStorage.setItem(AUTH.k, JSON.stringify({r: AUTH.refresh, t: AUTH.token, e: AUTH.exp})); }catch(e){}
+  }
+  function authPost(url, body){
+    return fetch(url, {
+      method: "POST", cache: "no-store",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(txt){
+        var j = null;
+        try{ j = JSON.parse(txt); }catch(e){ j = null; }
+        if(!res.ok) throw new Error("auth HTTP " + res.status);
+        return j;
+      });
+    });
+  }
+  function authTake(j){
+    if(!j || !j.idToken) throw new Error("no auth token");
+    AUTH.token = j.idToken;
+    AUTH.exp = Date.now() + (Number(j.expiresIn) || 3600) * 1000 - 300000;
+    if(j.refreshToken) AUTH.refresh = j.refreshToken;
+    authSave();
+    return AUTH.token;
+  }
+  function authNew(){
+    return authPost("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + SYNC.apiKey,
+      {returnSecureToken: true}).then(authTake);
+  }
+  function authRenew(){
+    if(!AUTH.refresh) return authNew();
+    return authPost("https://securetoken.googleapis.com/v1/token?key=" + SYNC.apiKey,
+      {grant_type: "refresh_token", refresh_token: AUTH.refresh}).then(function(j){
+      return authTake({idToken: j.id_token, refreshToken: j.refresh_token, expiresIn: j.expires_in});
+    }, function(){
+      AUTH.refresh = null;
+      return authNew();
+    });
+  }
+  function authToken(force){
+    if(!SYNC.apiKey) return Promise.resolve(null);
+    if(!force && AUTH.token && Date.now() < AUTH.exp) return Promise.resolve(AUTH.token);
+    if(!AUTH.busy){
+      AUTH.busy = authRenew().then(function(t){ AUTH.busy = null; return t; }, function(e){ AUTH.busy = null; throw e; });
+    }
+    return AUTH.busy;
+  }
+
+  /* ---------------- App Check (only when a site key is set) ---------------- */
+  function acStart(){
+    if(!SYNC.appCheckSiteKey || AC.started) return;
+    AC.started = true;
+    var s = document.createElement("script");
+    s.src = "https://www.google.com/recaptcha/api.js?render=" + encodeURIComponent(SYNC.appCheckSiteKey);
+    s.async = true;
+    s.defer = true;
+    s.onload = function(){ AC.ready = true; };
+    document.head.appendChild(s);
+  }
+  function acFetch(){
+    if(!SYNC.appCheckSiteKey || !AC.ready || typeof grecaptcha === "undefined") return Promise.resolve(null);
+    if(AC.token && Date.now() < AC.exp) return Promise.resolve(AC.token);
+    if(AC.busy) return AC.busy;
+    AC.busy = new Promise(function(resolve){
+      try{
+        grecaptcha.ready(function(){
+          grecaptcha.execute(SYNC.appCheckSiteKey, {action: "ride"}).then(function(t){ resolve(t); }, function(){ resolve(null); });
+        });
+      }catch(e){ resolve(null); }
+    }).then(function(rc){
+      if(!rc) return null;
+      var url = "https://content-firebaseappcheck.googleapis.com/v1/projects/" + encodeURIComponent(SYNC.projectId) +
+        "/apps/" + encodeURIComponent(SYNC.appId) + ":exchangeRecaptchaV3Token?key=" + SYNC.apiKey;
+      return authPost(url, {recaptchaV3Token: rc}).then(function(j){
+        if(!j || !j.token) return null;
+        AC.token = j.token;
+        var ttl = parseInt(String(j.ttl || "1800").replace(/[^0-9]/g, ""), 10) || 1800;
+        AC.exp = Date.now() + Math.max(60, ttl - 120) * 1000;
+        return AC.token;
+      }, function(){ return null; });
+    }).then(function(t){ AC.busy = null; return t; }, function(){ AC.busy = null; return null; });
+    return AC.busy;
+  }
+
+  function httpOnce(method, url, body, tok, ac, retried){
+    if(typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    var full = tok ? url + (url.indexOf("?") >= 0 ? "&" : "?") + "auth=" + encodeURIComponent(tok) : url;
+    var opts = {method: method, cache: "no-store"};
+    var ctrl = null, timer = null;
+    if(body !== undefined){
+      opts.headers = {"Content-Type": "application/json"};
+      opts.body = JSON.stringify(body);
+    }
+    if(ac){
+      opts.headers = opts.headers || {};
+      opts.headers["X-Firebase-AppCheck"] = ac;
+    }
+    if(typeof AbortController === "function"){
+      ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 9000);
+    }
+    return fetch(full, opts).then(function(res){
+      if(timer) clearTimeout(timer);
+      if(!res.ok){
+        // a token that expired while the page sat idle is worth one silent retry
+        if(!retried && (res.status === 401 || res.status === 403) && SYNC.apiKey){
+          return Promise.all([authToken(true), acFetch()]).then(function(pair){
+            return httpOnce(method, url, body, pair[0], pair[1], true);
+          });
+        }
+        throw new Error("HTTP " + res.status);
+      }
+      return res.text();
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    }).then(function(out){
+      if(typeof out !== "string") return out;   // already the retried result
+      if(!out) return null;
+      try{ return JSON.parse(out); }catch(e){ return null; }
+    });
+  }
+
+  function httpJson(method, url, body){
+    if(typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    return Promise.all([authToken(false), acFetch()]).then(function(pair){
+      return httpOnce(method, url, body, pair[0], pair[1], false);
+    });
+  }
+
+  function setSync(status){
+    var row = document.getElementById("syncRow");
+    var chip = document.getElementById("syncChip");
+    var txt = document.getElementById("syncTxt");
+    if(!row || !chip || !txt) return;
+    if(!srvBase()){ row.style.display = "none"; return; }
+    row.style.display = "block";
+    var map = {
+      on:   ["متزامن", "ok"],
+      sync: ["بيزامن…", "busy"],
+      off:  ["أوفلاين · محفوظ على الموبايل", "off"],
+      err:  ["مش قادر يتزامن", "err"]
+    };
+    var m = map[status] || map.off;
+    txt.textContent = m[0];
+    chip.className = "syncchip " + m[1];
+  }
+
+  function rideDay(r){ return r.dk || todayKey(new Date(Number(r.start) || Date.now())); }
+  function rideById(id){
+    for(var i = 0; i < state.rides.length; i++){ if(state.rides[i].id === id) return state.rides[i]; }
+    return null;
+  }
+  /* ---- رحلة محدش قفلها ----
+     الرحلة اللي تنسى تقفلها (الموبايل اتحط، واليوم عدّى) ماينفعش تفضل بتعد ساعات:
+     لو يومها مش اليوم المفتوح، أو عدّى عليها ساعات وهي خلصت، بتتقفل على وقت خلوصها
+     هي، بتاخد فلوسها زي ما هي، وبتنزل السجل. وكل الموبايلات توصل لنفس الحاجة. */
+  var SETTLE_H = 6;
+  var settling = false, lastSettle = 0;
+  function settleStaleRides(conservative){
+    if(settling) return [];
+    var now = Date.now();
+    var open = state.day && state.day.id;
+    var hit = [];
+    settling = true;
+    state.rides.forEach(function(r){
+      if(r.del || r.done || r.c) return;
+      var dk = rideDay(r);
+      var end = Number(r.end) || ((Number(r.start) || now) + (Number(r.dur) || 0) * 60000);
+      var movedOn = (dk !== open) || !!state.closed[dk];
+      if(!movedOn && (now - end) < SETTLE_H * 3600 * 1000) return;
+      if(conservative && end > now) return;   /* لسه بتعد: سيبها */
+      r.done = true;
+      r.auto = 1;
+      r.finishedAt = end;
+      r.u = now;
+      if((state.dirty || []).indexOf(r.id) < 0) state.dirty.push(r.id);
+      hit.push(r);
+    });
+    settling = false;
+    if(hit.length) save();
+    return hit;
+  }
+  function settleNote(hit){
+    if(!hit || !hit.length) return;
+    toast(hit.length === 1
+      ? (hit[0].v + " كانت لسه شغالة · اتقفلت لوحدها واتسجلت")
+      : (hit.length + " رحلات كانوا لسه شغالين · اتقفلوا لوحدهم واتسجلوا"));
+  }
+
+  function syncDays(){
+    var set = {};
+    set[state.day.id] = 1;
+    state.rides.forEach(function(r){
+      if(r.del) return;
+      var d = rideDay(r);
+      if(!r.done || (state.dirty || []).indexOf(r.id) >= 0) set[d] = 1;
+    });
+    return Object.keys(set);
+  }
+  function dropDirty(id){
+    if(!Array.isArray(state.dirty)) return;
+    var i = state.dirty.indexOf(id);
+    if(i >= 0) state.dirty.splice(i, 1);
+  }
+
+  function applyRemoteDay(day, obj){
+    if(!obj || typeof obj !== "object") return false;
+    var changed = false;
+    Object.keys(obj).forEach(function(id){
+      var r = obj[id];
+      if(!r || typeof r !== "object") return;
+      var l = rideById(id);
+      var ru = Number(r.u) || 0;
+      if(!l){
+        if(r.del) return;
+        r.u = ru;
+        r.dk = day;   /* اليوم اللي الرحلة متخزنة فيه هو الصح */
+        state.rides.push(r);
+        rideSnap[id] = JSON.stringify(r);
+        dropDirty(id);
+        changed = true;
+        return;
+      }
+      var lu = Number(l.u) || 0;
+      var pendingLocal = (state.dirty || []).indexOf(id) >= 0;
+      if(pendingLocal && lu >= ru) return;
+      if(ru > lu){
+        if(r.del){
+          state.rides = state.rides.filter(function(x){ return x.id !== id; });
+          delete rideSnap[id];
+        }else{
+          Object.keys(l).forEach(function(k){ delete l[k]; });
+          Object.keys(r).forEach(function(k){ l[k] = r[k]; });
+          l.dk = day;
+          rideSnap[id] = JSON.stringify(l);
+        }
+        dropDirty(id);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  /* اليوم المفتوح بيتاخد من السيرفر كامل: الرحلات اللي مش على السيرفر بتتشال من
+     الموبايل ده (حد مسحها، أو دي نسخة قديمة)، والرحلات اللي لسه في طابور الرفع
+     بتفضل زي ما هي عشان ما تضيعش. */
+  function replaceDay(day, obj){
+    obj = (obj && typeof obj === "object") ? obj : {};
+    var changed = false;
+    var keep = [];
+    state.rides.forEach(function(r){
+      if(rideDay(r) !== day || obj[r.id] || (state.dirty || []).indexOf(r.id) >= 0){ keep.push(r); return; }
+      delete rideSnap[r.id];
+      changed = true;
+    });
+    if(changed) state.rides = keep;
+    if(applyRemoteDay(day, obj)) changed = true;
+    return changed;
+  }
+
+  function adoptSettings(d, u){
+    if(!d || typeof d !== "object") return false;
+    if(!Array.isArray(d.groups) || !d.groups.length) return false;
+    if(!Array.isArray(d.durations) || !d.durations.length) return false;
+    var st = Object.assign({}, DEFAULT_SETTINGS, d);
+    st.durations = st.durations.map(function(x){ return {m: Number(x.m) || 1, p: Number(x.p) || 0}; })
+      .sort(function(a,b){ return a.m - b.m; });
+    st.groups = st.groups.map(function(g){
+      return {name: g.name || "نوع", cars: (g.cars || []).map(function(c){
+        if(typeof c === "string") return {n: c, d: null, p: null};
+        return {n: c.n || "عربية", d: (c.d == null ? null : Number(c.d)), p: (c.p == null ? null : Number(c.p))};
+      })};
+    });
+    state.settings = st;
+    state.setU = u;
+    setSnap = JSON.stringify(state.settings);
+    return true;
+  }
+
+  // strictly increasing version stamp, so a phone whose clock is behind still gets seen
+  function bumpVersion(base, d){
+    return httpJson("GET", base + "/v/" + d + ".json").then(function(cur){
+      var next = Math.max(Date.now(), (Number(cur) || 0) + 1);
+      return httpJson("PUT", base + "/v/" + d + ".json", next).then(function(){ return next; });
+    });
+  }
+
+  function pushAll(){
+    var base = srvBase();
+    if(!base) return Promise.resolve();
+    if(navigator.onLine === false) return Promise.reject(new Error("offline"));
+    var byDay = {};
+    var pushedSig = {};
+    (state.dirty || []).slice().forEach(function(id){
+      var r = rideById(id);
+      if(!r) { dropDirty(id); return; }
+      var d = rideDay(r);
+      (byDay[d] = byDay[d] || {})[id] = r;
+      pushedSig[id] = JSON.stringify(r);
+    });
+    var jobs = Object.keys(byDay).map(function(d){
+      var payload = byDay[d];
+      var ids = Object.keys(payload);
+      return httpJson("PATCH", base + "/d/" + d + ".json", payload).then(function(){
+        return bumpVersion(base, d);
+      }).then(function(stamp){
+        state.vSeen[d] = stamp;
+        // only clear the queue entry if the ride has not changed again while we were pushing it,
+        // otherwise a fast second edit (swap, then mark paid) would never reach the server
+        ids.forEach(function(id){
+          var cur = rideById(id);
+          if(!cur || JSON.stringify(cur) === pushedSig[id]) dropDirty(id);
+        });
+        persist();
+      });
+    });
+    if(state.setDirty){
+      var setSig = JSON.stringify(state.settings);
+      jobs.push(httpJson("PUT", base + "/s.json", {d: JSON.parse(setSig), u: Number(state.setU) || Date.now()}).then(function(){
+        if(JSON.stringify(state.settings) === setSig) state.setDirty = false;
+        persist();
+      }));
+    }
+    if(state.dayDirty && !state.dayP){
+      var mine = state.day;
+      var daySig = JSON.stringify(mine);
+      jobs.push(httpJson("GET", base + "/day.json").then(function(remote){
+        /* مانكتبش يومنا فوق يوم فتحه موبايل تاني بعدنا. بنكتب بس لو السيرفر فاضي،
+           أو هو نفس اليوم، أو اللي على السيرفر يوم إحنا عارفين إنه اتقفل خلاص. */
+        if(remote && remote.id && String(remote.id) !== String(mine.id) && !state.closed[remote.id]){
+          state.dayDirty = false; persist();
+          return;
+        }
+        return httpJson("PUT", base + "/day.json", mine).then(function(){
+          if(JSON.stringify(state.day) === daySig){ state.dayDirty = false; persist(); }
+        });
+      }));
+    }
+    (state.closedDirty || []).slice().forEach(function(id){
+      var rec = state.closed[id];
+      if(!rec){ dropClosedDirty(id); return; }
+      jobs.push(httpJson("PUT", base + "/c/" + id + ".json", rec).then(function(){
+        dropClosedDirty(id); persist();
+      }));
+    });
+    if(!jobs.length) return Promise.resolve();
+    return Promise.all(jobs);
+  }
+
+  function seedDay(base, d, payload){
+    if(!payload) return null;
+    return httpJson("PATCH", base + "/d/" + d + ".json", payload).then(function(){
+      return bumpVersion(base, d);
+    }).then(function(stamp){
+      state.vSeen[d] = stamp;
+      persist();
+    });
+  }
+
+  function pullAll(){
+    var base = srvBase();
+    if(!base) return Promise.resolve();
+    if(navigator.onLine === false) return Promise.reject(new Error("offline"));
+    var changed = false;
+    var days = null;
+    var openDay = null;
+    return httpJson("GET", base + "/day.json").then(function(remote){
+      // both phones have to agree on which day is open before any ride is filed
+      /* اللي على السيرفر هو الصح: أي موبايل داخل على النت بياخد اليوم المفتوح اللي
+         على السيرفر هو نفسه، حتى لو معاه يوم قديم مخزّن (زي موبايل قعد على يوم
+         امبارح). اللي على الموبايل بيتحفظ الأول في pushAll، فحاجة لسه ماوصلتش
+         السيرفر مش بتضيع. */
+      if(remote && remote.id){
+        var sameId = state.day && String(state.day.id) === String(remote.id);
+        if(!sameId || state.dayP){
+          adoptDay(remote); changed = true;
+        }else{
+          state.day.u = Math.max(Number(remote.u) || 0, Number(state.day.u) || 0);
+          state.day.openedAt = Number(remote.openedAt) || state.day.openedAt;
+        }
+      }else if(state.dayP){
+        promoteDay(); changed = true;
+      }
+      openDay = state.day && state.day.id;
+      days = syncDays();
+      return httpJson("GET", base + "/v.json");
+    }).then(function(vers){
+      vers = vers || {};
+      var jobs = [];
+      /* اليوم المفتوح بيتنزّل من السيرفر كامل، مش رحلة رحلة: أي رحلة اتمسحت أو أي
+         نسخة قديمة سايبة على الموبايل ده بتتشال، فكل الموبايلات بتعرض نفس الحاجة. */
+      if(openDay){
+        jobs.push(httpJson("GET", base + "/d/" + openDay + ".json").then(function(obj){
+          var rv = Number(vers[openDay]) || 0;
+          if(!rv){
+            /* السيرفر لسه معندهوش حاجة لليوم ده: اللي على الموبايل هو اللي يتسجل */
+            var payload = {}, n = 0;
+            state.rides.forEach(function(r){
+              if(r.del || rideDay(r) !== openDay) return;
+              payload[r.id] = r; n++;
+            });
+            if(n) return seedDay(base, openDay, payload);
+            return;
+          }
+          if(replaceDay(openDay, obj)) changed = true;
+          state.vSeen[openDay] = rv;
+        }));
+      }
+      /* كل يوم السيرفر شاف عليه أي تغيير، مش بس اليوم المفتوح: رحلة اتسابت في يوم
+         قديم لازم توصل للموبايل ده، وكذلك علامات المسح */
+      var all = days.slice();
+      Object.keys(vers).forEach(function(d){ if(all.indexOf(d) < 0) all.push(d); });
+      all.forEach(function(d){
+        if(d === openDay) return;   /* اتنزّل كامل فوق */
+        var rv = Number(vers[d]) || 0;
+        var lv = Number(state.vSeen[d]) || 0;
+        if(!rv){
+          // nothing on the server for this day yet: offer what this phone already has
+          var payload = {};
+          var n = 0;
+          state.rides.forEach(function(r){
+            if(r.del || rideDay(r) !== d) return;
+            payload[r.id] = r; n++;
+          });
+          if(n){ jobs.push(seedDay(base, d, payload)); }
+          return;
+        }
+        if(rv <= lv) return;
+        jobs.push(httpJson("GET", base + "/d/" + d + ".json").then(function(obj){
+          if(applyRemoteDay(d, obj)) changed = true;
+          state.vSeen[d] = rv;
+        }));
+      });
+      return Promise.all(jobs);
+    }).then(function(){
+      return httpJson("GET", base + "/s.json");
+    }).then(function(remote){
+      if(remote && remote.d && Number(remote.u) > (Number(state.setU) || 0) && !state.setDirty){
+        if(adoptSettings(remote.d, Number(remote.u))) changed = true;
+      }
+      return httpJson("GET", base + "/c.json");
+    }).then(function(remote){
+      if(remote && typeof remote === "object"){
+        Object.keys(remote).forEach(function(id){
+          var rec = remote[id];
+          if(!rec || typeof rec !== "object" || !rec.closedAt) return;
+          var l = state.closed[id];
+          if(!l || (Number(rec.u) || 0) > (Number(l.u) || 0)){ state.closed[id] = rec; changed = true; }
+        });
+      }
+      var settled = settleStaleRides();
+      if(settled.length) changed = true;
+      if(changed){ persist(); renderAll(); }
+      settleNote(settled);
+    });
+  }
+
+  /* زرار «مزامنة كاملة»: بياخد اليوم المفتوح من السيرفر من الأول خالص.
+     بيرفع الأول أي رحلة لسه على الموبايل ده لوحده، وبعدين ينسى اللي كان عارفه
+     وينزّل نسخة السيرفر كاملة، فالموبايل ده يبقى زي أي موبايل تاني. */
+  function fullSync(){
+    if(!srvBase()){ toast("المزامنة مش متظبطة على الموبايل ده"); return Promise.resolve(); }
+    setSync(navigator.onLine === false ? "off" : "sync");
+    state.vSeen = {};      /* ننسى كل اللي كنا عارفينه وننزّل من السيرفر من جديد */
+    return pushAll().then(function(){ return null; }, function(err){ return err; }).then(function(){
+      return pullAll();
+    }).then(function(){
+      setSync(navigator.onLine === false ? "off" : "on");
+      renderAll();
+      toast("اتزامن كامل مع السيرفر · نفس اللي على الموبايلات التانية");
+    }, function(){
+      setSync(navigator.onLine === false ? "off" : "err");
+      toast("مش قادر يتزامن دلوقتي · البيانات محفوظة على الموبايل");
+    });
+  }
+
+  function syncNow(){
+    if(!srvBase()) return Promise.resolve();
+    if(syncing) return syncing;
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncing = pushAll().then(function(){
+      return pullAll();
+    }).then(function(){
+      syncing = null;
+      syncState.ok = true;
+      setSync(navigator.onLine === false ? "off" : "on");
+      // something changed again while we were syncing: push it right away instead of waiting for the next poll
+      if((state.dirty && state.dirty.length) || state.setDirty) scheduleSync();
+    }, function(){
+      syncing = null;
+      syncState.ok = false;
+      setSync(navigator.onLine === false ? "off" : "err");
+    });
+    return syncing;
+  }
+
+  function scheduleSync(){
+    if(!srvBase()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ syncNow(); }, 700);
+  }
+
+  /* ---------------- helpers ---------------- */
+  function todayKey(d){
+    d = d || new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function pad(n){ return (n<10?"0":"") + n; }
+  function clockTime(ts){
+    var d = new Date(ts);
+    var h = d.getHours(), m = d.getMinutes();
+    var suffix = h < 12 ? "ص" : "م";
+    var h12 = h % 12; if(h12 === 0) h12 = 12;
+    return h12 + ":" + pad(m) + " " + suffix;
+  }
+  function mmss(ms){
+    if(ms < 0) ms = 0;
+    var total = Math.floor(ms/1000);
+    var h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+    if(h > 0) return h + ":" + pad(m) + ":" + pad(s);   /* ساعات لما يعدي الساعة */
+    return m + ":" + pad(s);
+  }
+  /* وقت رحلة من يوم تاني مايتقريش كأنها بدأت من شوية */
+  function clockWhen(ts){
+    var d = new Date(Number(ts) || Date.now());
+    var pre = (todayKey(d) === todayKey()) ? "" : d.getDate() + "/" + (d.getMonth() + 1) + " ";
+    return pre + clockTime(d.getTime());
+  }
+  function money(n){ return (Math.round(n*100)/100).toLocaleString("en-US"); }
+  function carInfo(name){
+    var found = null;
+    (state.settings.groups || []).forEach(function(g){
+      (g.cars || []).forEach(function(c){ if(c.n === name) found = c; });
+    });
+    return found;
+  }
+  function priceFor(m){
+    var list = state.settings.durations || [];
+    var exact = list.filter(function(d){ return Number(d.m) === Number(m); })[0];
+    if(exact) return Number(exact.p) || 0;
+    if(!list.length) return 0;
+    var best = list.slice().sort(function(a,b){ return Math.abs(a.m-m) - Math.abs(b.m-m); })[0];
+    var rate = (Number(best.p) || 0) / (Number(best.m) || 1);
+    return Math.max(0, Math.round(m * rate / 5) * 5);
+  }
+  function minsWord(n){
+    n = Math.abs(Math.round(n));
+    if(n === 1) return "دقيقة";
+    if(n === 2) return "دقيقتين";
+    if(n >= 3 && n <= 10) return n + " دقايق";
+    return n + " دقيقة";
+  }
+  function carsWord(n){
+    if(n === 1) return "عربية واحدة";
+    if(n === 2) return "عربيتين";
+    if(n >= 3 && n <= 10) return n + " عربيات";
+    return n + " عربية";
+  }
+  function ridesWord(n){
+    if(n === 1) return "رحلة واحدة";
+    if(n === 2) return "رحلتين";
+    if(n >= 3 && n <= 10) return n + " رحلات";
+    return n + " رحلة";
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function el(tag, cls, txt){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(txt !== undefined && txt !== null) e.textContent = txt;
+    return e;
+  }
+  function toast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------------- sound ---------------- */
+  function ensureAudio(){
+    if(audioCtx) { if(audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return null;
+    try{ audioCtx = new Ctx(); }catch(e){ audioCtx = null; }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur, delay, gainVal){
+    if(!state.settings.sound) return;
+    var ctx = ensureAudio();
+    if(!ctx) return;
+    try{
+    var t0 = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gainVal || 0.28, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+    }catch(e){}
+  }
+  function warnSound(){ beep(880,0.14,0); beep(880,0.14,0.22); }
+  function endSound(){
+    beep(1046,0.18,0); beep(784,0.18,0.24); beep(1046,0.18,0.48); beep(784,0.18,0.72);
+  }
+  function vibrate(pattern){ if(navigator.vibrate) { try{ navigator.vibrate(pattern); }catch(e){} } }
+
+  /* ---------------- who may change anything ----------------
+     One phone is the controller. He sets a short code on it once; the code's hash
+     rides along with the shared settings, and every other phone stays view-only
+     until someone types that code on it. Each device remembers its own answer, so
+     nothing is re-entered on later opens. */
+  var CTL = {k: "rideTimerCtl1", ok: false, h: null};
+  function ctlLoad(){
+    try{
+      var a = JSON.parse(localStorage.getItem(CTL.k) || "null");
+      if(a && a.ok){ CTL.ok = true; CTL.h = a.h || null; }
+    }catch(e){}
+  }
+  function ctlPersist(){
+    try{ localStorage.setItem(CTL.k, JSON.stringify({ok: !!CTL.ok, h: CTL.h || null})); }catch(e){}
+  }
+  function codeHash(code){
+    var s = String(code == null ? "" : code).replace(/\s+/g, "");
+    var h = 2166136261;
+    for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return "c" + h.toString(36) + "-" + s.length;
+  }
+  function ctrlCode(){ return (state.settings && state.settings.ctrl) || null; }
+  function canEdit(){ return !ctrlCode() || (CTL.ok && CTL.h === ctrlCode()); }
+  function guard(){
+    if(canEdit()) return true;
+    toast("الموبايل ده للمشاهدة بس · اكتب كود المتحكم");
+    openCtl();
+    return false;
+  }
+
+  /* ---------------- rendering ---------------- */
+  function activeRides(){ return state.rides.filter(function(r){ return !r.done && !r.del && !r.c; }); }
+  function dayRides(dk){
+    dk = dk || state.day.id;
+    // a cancelled ride stays in the log even if it never got to «خلص»
+    return state.rides.filter(function(r){ return (r.done || r.c) && !r.del && rideDay(r) === dk; });
+  }
+  /* a cancelled ride = the customer gave the ride back: kept in the log, out of the money */
+  function liveRides(list){ return list.filter(function(r){ return !r.c; }); }
+  function carRunCount(name){
+    var dk = state.day.id, n = 0;
+    state.rides.forEach(function(r){
+      if(r.del || r.c) return;
+      if(r.v === name && rideDay(r) === dk) n++;
+    });
+    return n;
+  }
+  function countWord(n){
+    if(n === 1) return "مرة واحدة";
+    if(n === 2) return "مرتين";
+    if(n >= 3 && n <= 10) return n + " مرات";
+    return n + " مرة";
+  }
+  function todayRides(){ return dayRides(state.day.id); }
+  function rideTotal(r){
+    var t = Number(r.price) || 0;
+    (r.ext || []).forEach(function(x){ t += Number(x.p) || 0; });
+    return t;
+  }
+  function ridePay(r){ return r.pay === "insta" ? "insta" : "cash"; }
+  function payLabel(p){ return p === "insta" ? "إنستاباي" : "كاش"; }
+  function setPay(id, val){
+    if(!guard()) return;
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    r.pay = (val === "insta") ? "insta" : "cash";
+    save(); render(); tick();
+  }
+  function ridePaid(r){ return !!r.paid; }
+  function setPaid(id, val){
+    if(!guard()) return;
+    var r = rideById(id);
+    if(!r) return;
+    r.paid = !!val;
+    save(); render(); tick();
+    toast(r.paid ? "اتحسبت مدفوعة" : "اتحسبت لسه متحصّلش");
+  }
+
+  /* ---------------- swap the car on a running ride ----------------
+     The countdown, the start time and the extensions stay exactly as they are;
+     only the car name changes, so the ride is logged under the new car. */
+  var swapRideId = null;
+  function openSwap(id){
+    if(!canEdit()){ guard(); return; }
+    var r = rideById(id);
+    if(!r) return;
+    swapRideId = id;
+    renderSwapSheet();
+    openSheet("swapWrap");
+  }
+  function renderSwapSheet(){
+    var r = rideById(swapRideId);
+    if(!r){ closeSheet("swapWrap"); return; }
+    document.getElementById("swapTitle").textContent = "بدّل عربية " + r.v;
+    var left = r.end - Date.now();
+    document.getElementById("swapHint").textContent =
+      (left > 0 ? "باقي " + mmss(left) + " · " : "الوقت خلص · ") +
+      "الوقت مش هيتأثر، والرحلة هتتسجل باسم العربية الجديدة.";
+    var box = document.getElementById("swapGrid");
+    box.innerHTML = "";
+    var busy = {};
+    activeRides().forEach(function(x){ if(x.id !== r.id) busy[x.v] = x; });
+    state.settings.groups.forEach(function(g){
+      if(g.cars && g.cars.length) box.appendChild(el("div","swgroup", g.name));
+      (g.cars || []).forEach(function(car){
+        var name = car.n;
+        var isCur = name === r.v;
+        var other = busy[name];
+        var b = el("button", "swbtn" + (isCur ? " cur" : "") + (other ? " busy" : ""), name);
+        if(isCur) b.appendChild(el("span","sub","الحالية"));
+        else if(other){
+          var otherLeft = other.end - Date.now();
+          b.appendChild(el("span","sub", otherLeft > 0 ? "شغالة · باقي " + mmss(otherLeft) : "شغالة · خلص وقتها"));
+        }
+        b.onclick = function(){
+          if(isCur){ closeSheet("swapWrap"); return; }
+          if(other){ toast("العربية دي شغالة بالفعل"); return; }
+          doSwap(r.id, name);
+        };
+        box.appendChild(b);
+      });
+    });
+  }
+  function doSwap(id, newName){
+    if(!guard()) return;
+    var r = rideById(id);
+    if(!r) return;
+    if(r.v === newName){ closeSheet("swapWrap"); return; }
+    if(activeRides().some(function(x){ return x.id !== id && x.v === newName; })){
+      toast("العربية دي شغالة بالفعل");
+      return;
+    }
+    var from = r.v;
+    r.swaps = r.swaps || [];
+    r.swaps.push({from: from, to: newName, at: Date.now()});
+    r.v = newName;
+    save(); render(); tick();
+    closeSheet("swapWrap");
+    toast("اتبدلت من " + from + " لـ " + newName + " · الوقت شغال") ;
+    beep(700,0.09,0); vibrate(40);
+  }
+
+  function render(){
+    renderMode();
+    renderActive();
+    renderVehicles();
+    renderLog();
+    renderTotals();
+    renderDayBox();
+  }
+
+  function renderMode(){
+    var ok = canEdit();
+    var row = document.getElementById("ctlRow");
+    if(row) row.style.display = ok ? "none" : "block";
+    var sb = document.getElementById("settingsBtn");
+    if(sb) sb.style.display = ok ? "" : "none";
+    var cb = document.getElementById("closeDayBtn");
+    if(cb) cb.style.display = ok ? "" : "none";
+    var top = document.getElementById("startHintTop");
+    if(top) top.textContent = ok ? "دوس على العربية" : "مشاهدة بس";
+    document.body.classList.toggle("viewonly", !ok);
+  }
+
+  function renderTotals(){
+    var all = todayRides();
+    var list = liveRides(all);
+    var cancelN = all.length - list.length;
+    var total = 0, cash = 0, insta = 0, unpaid = 0;
+    list.forEach(function(r){
+      var t = rideTotal(r);
+      total += t;
+      if(ridePay(r) === "insta") insta += t; else cash += t;
+      if(!ridePaid(r)) unpaid += t;
+    });
+    document.getElementById("total").textContent = money(total);
+    document.getElementById("countPill").textContent = ridesWord(list.length);
+    document.getElementById("logCount").textContent = (list.length ? ridesWord(list.length) : "") +
+      (cancelN ? (list.length ? " · " : "") + cancelN + " ملغية" : "");
+    document.getElementById("sumCash").textContent = money(cash) + " ج.م";
+    document.getElementById("sumInsta").textContent = money(insta) + " ج.م";
+    document.getElementById("sumUnpaid").textContent = money(unpaid) + " ج.م";
+    document.getElementById("unpaidChip").style.display = unpaid > 0 ? "inline-flex" : "none";
+    document.getElementById("splitRow").style.display = list.length ? "flex" : "none";
+    updateDayPill();
+  }
+
+  var pillTxt = null;
+  function updateDayPill(){
+    var dp = document.getElementById("dayPill");
+    if(!dp) return;
+    var od = new Date(Number(state.day.openedAt) || Date.now());
+    var txt = (todayKey(od) !== todayKey()) ? " · من " + od.getDate() + "/" + (od.getMonth() + 1) : "";
+    if(txt !== pillTxt){ pillTxt = txt; dp.textContent = txt; }
+  }
+
+  function renderActive(){
+    var list = activeRides();
+    var sec = document.getElementById("activeSec");
+    var box = document.getElementById("activeList");
+    sec.style.display = list.length ? "" : "none";
+    document.getElementById("activeCount").textContent = list.length ? String(list.length) : "";
+    box.innerHTML = "";
+    list.forEach(function(r){
+      var card = el("div","ride");
+      card.id = "ride-" + r.id;
+      var head = el("div","ride-head");
+      var nameBox = el("div","vname", r.v);
+      if(canEdit()){
+        var sw = el("button","swapbtn","⇄ بدّل");
+        sw.setAttribute("aria-label", "بدّل العربية");
+        sw.onclick = function(){ openSwap(r.id); };
+        nameBox.appendChild(sw);
+      }
+      head.appendChild(nameBox);
+      var st = el("div","state","");
+      st.id = "state-" + r.id;
+      head.appendChild(st);
+      card.appendChild(head);
+
+      var clock = el("div","clock","");
+      clock.id = "clock-" + r.id;
+      card.appendChild(clock);
+
+      var ends = el("div","ends");
+      ends.innerHTML = "بدأت <b>" + clockWhen(r.start) + "</b> · بتخلص <b id='ends-" + r.id + "'>" + clockWhen(r.end) + "</b>";
+      card.appendChild(ends);
+
+      if(r.swaps && r.swaps.length){
+        var swl = el("div","ends");
+        swl.appendChild(document.createTextNode("بدأت على "));
+        swl.appendChild(el("b", "", r.swaps[0].from));
+        var lastSw = r.swaps[r.swaps.length - 1];
+        swl.appendChild(document.createTextNode(
+          r.swaps.length > 1
+            ? " · اتبدلت " + r.swaps.length + " مرات، آخرها " + clockTime(lastSw.at)
+            : " · اتبدلت " + clockTime(lastSw.at)
+        ));
+        card.appendChild(swl);
+      }
+
+      var editable = canEdit();
+      var pay = el("div","payline");
+      pay.appendChild(el("span","plbl","الدفع"));
+      if(editable){
+        ["cash","insta"].forEach(function(k){
+          var pb = el("button", "pchip" + (k === "insta" ? " insta" : "") + (ridePay(r) === k ? " on" : ""), payLabel(k));
+          pb.onclick = function(){ setPay(r.id, k); };
+          pay.appendChild(pb);
+        });
+      }else{
+        pay.appendChild(el("span", "ebadge " + ridePay(r), payLabel(ridePay(r))));
+      }
+      card.appendChild(pay);
+
+      var coll = el("div","payline");
+      coll.appendChild(el("span","plbl","التحصيل"));
+      if(editable){
+        var cbtn = el("button", "pchip coll" + (ridePaid(r) ? " on" : " due"), ridePaid(r) ? "اتدفع ✓" : "لسه متحصّلش");
+        cbtn.onclick = function(){ setPaid(r.id, !ridePaid(r)); };
+        coll.appendChild(cbtn);
+      }else{
+        coll.appendChild(el("span", "ebadge " + (ridePaid(r) ? "paid" : "unpaid"), ridePaid(r) ? "اتدفع ✓" : "لسه متحصّلش"));
+      }
+      card.appendChild(coll);
+
+      if(editable){
+        var btns = el("div","ride-btns");
+        var opts = (state.settings.durations || []).slice().sort(function(a,b){ return a.m - b.m; }).slice(0,2);
+        opts.forEach(function(o){
+          var b = el("button","btn btn-ghost","+" + o.m + " دقيقة");
+          b.onclick = function(){ extend(r.id, o.m); };
+          btns.appendChild(b);
+        });
+        var bf = el("button","btn btn-main","خلص");
+        bf.onclick = function(){ finish(r.id); };
+        btns.appendChild(bf);
+        card.appendChild(btns);
+        var xbtn = el("button","btn btn-cancel","إلغاء الرحلة · العربية رجعت");
+        xbtn.setAttribute("aria-label", "إلغاء الرحلة");
+        xbtn.onclick = function(){ cancelRide(r.id); };
+        card.appendChild(xbtn);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  function renderVehicles(){
+    var box = document.getElementById("vehicleGroups");
+    box.innerHTML = "";
+    var busy = {};
+    activeRides().forEach(function(r){ busy[r.v] = r; });
+    state.settings.groups.forEach(function(group){
+      var wrap = el("div","vgroup");
+      wrap.appendChild(el("div","gtitle", group.name));
+      var grid = el("div","vgrid");
+      (group.cars || []).forEach(function(car){
+        var name = car.n;
+        var b = el("button","vbtn");
+        b.appendChild(el("span","", name));
+        var runs = carRunCount(name);
+        if(runs) b.appendChild(el("span","vcount", runs + "×"));
+        if(car.d || (car.p !== null && car.p !== undefined)){
+          var bits = [];
+          if(car.d) bits.push(car.d + " د");
+          if(car.p !== null && car.p !== undefined) bits.push(money(car.p) + " ج.م");
+          b.appendChild(el("span","sub", bits.join(" · ")));
+        }
+        if(busy[name]){
+          b.classList.add("busy");
+          b.appendChild(el("span","sub","شغالة"));
+          b.onclick = function(){
+            toast("العربية دي شغالة بالفعل");
+            var c = document.getElementById("ride-" + busy[name].id);
+            if(c) c.scrollIntoView({behavior:"smooth", block:"center"});
+          };
+        }else{
+          b.onclick = function(){ if(!canEdit()){ guard(); return; } openStart(name); };
+        }
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+      box.appendChild(wrap);
+    });
+  }
+
+  function renderLog(){
+    var box = document.getElementById("logList");
+    var list = todayRides().slice().sort(function(a,b){ return b.start - a.start; });
+    box.innerHTML = "";
+    if(!list.length){
+      var e = el("div","empty","مفيش رحلات مسجلة النهارده لسه. أول ما تبدأ رحلة وتخلص، هتتسجل هنا بالسعر والوقت.");
+      box.appendChild(e);
+      return;
+    }
+    var wrap = el("div","log");
+    list.forEach(function(r){
+      var row = el("div","entry" + (r.c ? " cancelled" : ""));
+      var main = el("div","e-main");
+      var top = el("div","e-top");
+      top.appendChild(el("span","e-name", r.v));
+      top.appendChild(el("span","e-price", money(rideTotal(r)) + " ج.م"));
+      main.appendChild(top);
+      var base = Number(r.dur) || Math.round((r.end - r.start)/60000);
+      var extra = (r.ext || []).reduce(function(a,x){ return a + Number(x.m||0); }, 0);
+      main.appendChild(el("div","e-time", clockTime(r.start) + " ← " + clockTime(r.finishedAt || r.cAt || r.start)));
+      main.appendChild(el("div","e-sub", r.c
+        ? "اتلغت · مش محسوبة في إجمالي اليوم"
+        : minsWord(base) + (extra ? " · اتزودت " + minsWord(extra) : "") + (r.auto ? " · اتقفلت لوحدها" : "")));
+      if(r.swaps && r.swaps.length){
+        var chain = r.swaps.map(function(s){ return s.from; }).join(" → ");
+        main.appendChild(el("div","e-sub", "بدّلت من " + chain + " الساعة " + clockTime(r.swaps[r.swaps.length - 1].at)));
+      }
+      var badges = el("div","ebadges");
+      var editable = canEdit();
+      if(r.c){
+        badges.appendChild(el("span", "ebadge cancel", "ملغية"));
+      }else if(editable){
+        var badge = el("button", "ebadge " + ridePay(r), payLabel(ridePay(r)));
+        badge.setAttribute("aria-label", "غيّر طريقة الدفع");
+        badge.onclick = function(){
+          var next = ridePay(r) === "cash" ? "insta" : "cash";
+          setPay(r.id, next);
+          toast("الدفع: " + payLabel(next));
+        };
+        badges.appendChild(badge);
+        var pbadge = el("button", "ebadge " + (ridePaid(r) ? "paid" : "unpaid"), ridePaid(r) ? "اتدفع ✓" : "لسه متحصّلش");
+        pbadge.setAttribute("aria-label", "غيّر حالة التحصيل");
+        pbadge.onclick = function(){ setPaid(r.id, !ridePaid(r)); };
+        badges.appendChild(pbadge);
+      }else{
+        badges.appendChild(el("span", "ebadge " + ridePay(r), payLabel(ridePay(r))));
+        badges.appendChild(el("span", "ebadge " + (ridePaid(r) ? "paid" : "unpaid"), ridePaid(r) ? "اتدفع ✓" : "لسه متحصّلش"));
+      }
+      main.appendChild(badges);
+      row.appendChild(main);
+      if(editable){
+        var acts = el("div","e-acts");
+        if(r.c){
+          var rb = el("button","smallbtn","رجّعها");
+          rb.setAttribute("aria-label","رجّع الرحلة للسجل");
+          rb.onclick = function(){ restoreRide(r.id); };
+          acts.appendChild(rb);
+        }else{
+          var cb = el("button","smallbtn","إلغاء");
+          cb.setAttribute("aria-label","إلغاء الرحلة");
+          cb.onclick = function(){ cancelRide(r.id); };
+          acts.appendChild(cb);
+        }
+        var d = el("button","del","✕");
+        d.setAttribute("aria-label","مسح");
+        d.onclick = function(){ removeRide(r.id); };
+        acts.appendChild(d);
+        row.appendChild(acts);
+      }
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+
+  /* ---------------- days: one open day at a time ----------------
+     The day never rolls over by itself. It stays open, total and all, until
+     «خلّصت اليوم» is tapped, so a shift that runs past midnight stays one day.
+     Every ride carries the key of the day it was started in (r.dk). */
+  function newDayId(base){
+    var id = base, n = 2;
+    while(state.closed && state.closed[id]){ id = base + "-" + n; n++; }
+    return id;
+  }
+
+  function initDay(){
+    var now = Date.now();
+    var win = now - 14*3600*1000;  // one shift: rides from the last 14 hours stay in one day
+    if(!Array.isArray(state.dirty)) state.dirty = [];
+    if(!state.day){
+      var starts = state.rides.filter(function(r){ return !r.del; }).map(function(r){ return Number(r.start) || 0; })
+        .filter(function(t){ return t >= win; });
+      state.day = {
+        id: "tmp-" + todayKey() + "-" + Math.random().toString(36).slice(2, 7),
+        openedAt: starts.length ? Math.min.apply(null, starts) : now,
+        u: now
+      };
+      state.dayP = true;      // invented here: a real day from the other phone wins over it
+      state.dayDirty = false;
+    }
+    if(typeof state.dayP !== "boolean") state.dayP = false;
+    var opened = Number(state.day.openedAt) || now;
+    state.rides.forEach(function(r){
+      if(r.del || r.dk) return;
+      var t = Number(r.start) || now;
+      r.dk = (t >= win) ? state.day.id : todayKey(new Date(t));
+      if(r.dk === state.day.id && t < opened) opened = t;
+      if(r.u === undefined || r.u === null) r.u = t;
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+    });
+    if(opened !== Number(state.day.openedAt)){
+      state.day.openedAt = opened;
+      if(!state.dayP) state.dayDirty = true;
+    }
+  }
+
+  function moveRidesToDay(from, to, runningOnly){
+    var now = Date.now();
+    if(!from || from === to) return;
+    state.rides.forEach(function(r){
+      if(r.dk !== from || state.closed[r.dk]) return;   // a closed day keeps its own rides
+      /* بننضم ليوم فتحه موبايل تاني: بيمشي معانا بس اللي لسه شغال. الرحلات الخالصة
+         بتفضل في يومها، وإلا كنا رجّعنا رحلات اتمسحت خلاص من اليوم ده. */
+      if(runningOnly && (r.del || r.done || r.c || (Number(r.end) && Number(r.end) <= now))) return;
+      r.dk = to;
+      r.u = Date.now();
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+    });
+  }
+
+  function adoptDay(remote){
+    var old = state.day && state.day.id;
+    var now = Date.now();
+    /* رحلات اليوم اللي بنسيبه اللي محدش قفلها بتتقفل على وقت خلوصها هنا، بدل ما
+       تتقلّب على اليوم الجديد وتطلع رحلة زيادة عند كل الموبايلات */
+    if(old && String(old) !== String(remote.id)){
+      state.rides.forEach(function(r){
+        if(r.del || r.done || r.c || rideDay(r) !== old) return;
+        var end = Number(r.end) || ((Number(r.start) || now) + (Number(r.dur) || 0) * 60000);
+        r.done = true; r.auto = 1; r.finishedAt = end; r.u = now;
+        if((state.dirty || []).indexOf(r.id) < 0) state.dirty.push(r.id);
+      });
+    }
+    state.day = {
+      id: String(remote.id),
+      openedAt: Number(remote.openedAt) || Date.now(),
+      u: Number(remote.u) || Date.now()
+    };
+    state.dayP = false;
+    state.dayDirty = false;
+    moveRidesToDay(old, state.day.id, true);
+  }
+
+  // nothing on the server yet: this phone's day becomes the real one and gets pushed
+  function promoteDay(){
+    var old = state.day.id;
+    var base = todayKey(new Date(Number(state.day.openedAt) || Date.now()));
+    state.day.id = newDayId(base);
+    state.day.u = Date.now();
+    state.dayP = false;
+    state.dayDirty = true;
+    moveRidesToDay(old, state.day.id);
+  }
+
+  function dropClosedDirty(id){
+    var i = (state.closedDirty || []).indexOf(id);
+    if(i >= 0) state.closedDirty.splice(i, 1);
+  }
+
+  // a closed day keeps its numbers right if a ride of that day is edited later
+  function refreshClosedDay(dk){
+    var rec = state.closed[dk];
+    if(!rec) return;
+    var list = dayRides(dk);
+    if(!list.length) return;   // rides already pruned on this phone: leave the saved numbers alone
+    var s = daySummary(list);
+    if(s.total === Number(rec.total) && s.cash === Number(rec.cash) &&
+       s.insta === Number(rec.insta) && s.unpaid === Number(rec.unpaid) &&
+       s.count === Number(rec.count)) return;
+    rec.total = s.total; rec.cash = s.cash; rec.insta = s.insta; rec.unpaid = s.unpaid;
+    rec.count = s.count; rec.u = Date.now();
+    if(state.closedDirty.indexOf(dk) < 0) state.closedDirty.push(dk);
+  }
+
+  var WEEKDAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+  function dateOfDayId(id){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(id || ""));
+    if(!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  function dayLabel(id){
+    var d = dateOfDayId(id);
+    if(!d) return "يوم";
+    var tail = String(id).replace(/^\d{4}-\d{2}-\d{2}/, "").replace(/^-/, "");
+    return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + (tail ? " · تقفيلة " + tail : "");
+  }
+  function monthKeyOf(rec){
+    var d = dateOfDayId(rec && rec.id);
+    if(!d) d = new Date(Number(rec && rec.closedAt) || Date.now());
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+  }
+  function monthLabel(mk){
+    var parts = String(mk).split("-");
+    return MONTHS[(Number(parts[1]) || 1) - 1] + " " + parts[0];
+  }
+
+  function daySummary(list){
+    var s = {total: 0, cash: 0, insta: 0, unpaid: 0, count: 0, cancel: 0};
+    list.forEach(function(r){
+      if(r.c){ s.cancel++; return; }
+      s.count++;
+      var v = rideTotal(r);
+      s.total += v;
+      if(ridePay(r) === "insta") s.insta += v; else s.cash += v;
+      if(!ridePaid(r)) s.unpaid += v;
+    });
+    return s;
+  }
+
+  function renderDayBox(){
+    var s = daySummary(dayRides(state.day.id));
+    var od = new Date(Number(state.day.openedAt) || Date.now());
+    var when = (todayKey(od) === todayKey() ? "" : od.getDate() + "/" + (od.getMonth() + 1) + " ") + clockTime(od.getTime());
+    document.getElementById("dayHint").textContent =
+      "اليوم مفتوح من " + when + " · " + ridesWord(s.count) + " · " + money(s.total) + " ج.م. " +
+      "مش بيتقفل لوحده الساعة 12، بيفضل مفتوح لحد ما تدوس «خلّصت اليوم».";
+  }
+
+  function openCloseSheet(){
+    if(!canEdit()){ guard(); return; }
+    var settled = settleStaleRides();   /* رحلة سايبة من يوم تاني ماينفعش تمنع التقفيلة */
+    if(settled.length){ render(); settleNote(settled); }
+    var list = dayRides(state.day.id);
+    var s = daySummary(list);
+    var running = activeRides();
+    document.getElementById("closeTitle").textContent = "تقفيلة " + dayLabel(state.day.id);
+    var body = document.getElementById("closeBody");
+    body.innerHTML = "";
+    var grid = el("div", "closegrid");
+    function cell(lbl, val, cls){
+      var c = el("div", "cbox" + (cls ? " " + cls : ""));
+      c.appendChild(el("span", "clbl", lbl));
+      c.appendChild(el("b", "cval", val));
+      grid.appendChild(c);
+    }
+    cell("كاش", money(s.cash) + " ج.م", "cash");
+    cell("إنستاباي", money(s.insta) + " ج.م", "insta");
+    cell("الإجمالي", money(s.total) + " ج.م", "tot");
+    cell("لسه متحصّلش", money(s.unpaid) + " ج.م", s.unpaid > 0 ? "due" : "");
+    body.appendChild(grid);
+    body.appendChild(el("div", "hint", ridesWord(s.count) + " في اليوم ده."));
+    if(s.cancel) body.appendChild(el("div", "hint", s.cancel + " ملغية · مش داخلة في الحساب."));
+    var ok = document.getElementById("closeDayOk");
+    if(running.length){
+      var names = running.map(function(r){ return r.v; }).join("، ");
+      body.appendChild(el("div", "warnhint", "فيه " + ridesWord(running.length) + " لسه شغالة (" + names + "). اقفلها الأول، وبعدين اقفل اليوم."));
+      ok.disabled = true;
+    }else{
+      ok.disabled = false;
+    }
+    openSheet("closeWrap");
+  }
+
+  function closeDay(){
+    if(!guard()) return;
+    if(activeRides().length){
+      toast("فيه رحلة لسه شغالة، اقفلها الأول");
+      return;
+    }
+    var now = Date.now();
+    var id = state.day.id;
+    var s = daySummary(dayRides(id));
+    state.closed[id] = {
+      id: id,
+      openedAt: Number(state.day.openedAt) || now,
+      closedAt: now,
+      total: s.total, cash: s.cash, insta: s.insta, unpaid: s.unpaid, count: s.count,
+      u: now
+    };
+    if(state.closedDirty.indexOf(id) < 0) state.closedDirty.push(id);
+    state.day = {id: newDayId(todayKey()), openedAt: now, u: now};
+    state.dayP = false;
+    state.dayDirty = true;
+    save();
+    renderAll();
+    tick();
+    closeSheet("closeWrap");
+    toast("اتقفل اليوم · الإجمالي " + money(s.total) + " ج.م · بدأ يوم جديد");
+    beep(620, 0.1, 0); beep(880, 0.12, 0.13); vibrate(60);
+  }
+
+  var openCards = {};
+
+  function dayCard(rec){
+    var card = el("div", "daycard");
+    var top = el("div", "dtop");
+    top.appendChild(el("span", "dname", dayLabel(rec.id)));
+    top.appendChild(el("span", "dtot", money(Number(rec.total) || 0) + " ج.م"));
+    card.appendChild(top);
+    var sub = el("div", "dsub");
+    sub.appendChild(el("span", "", "كاش " + money(Number(rec.cash) || 0)));
+    sub.appendChild(el("span", "", "إنستاباي " + money(Number(rec.insta) || 0)));
+    sub.appendChild(el("span", "", ridesWord(Number(rec.count) || 0)));
+    if(Number(rec.unpaid)) sub.appendChild(el("span", "", "لسه متحصّلش " + money(Number(rec.unpaid))));
+    sub.appendChild(el("span", "", "اتقفل " + clockTime(Number(rec.closedAt) || Date.now())));
+    card.appendChild(sub);
+    var rides = dayRides(rec.id).slice().sort(function(a, b){ return a.start - b.start; });
+    if(rides.length){
+      var btn = el("button", "addbtn", openCards[rec.id] ? "اخفي الرحلات" : "اعرض الرحلات");
+      btn.onclick = function(){
+        openCards[rec.id] = !openCards[rec.id];
+        renderDays();
+      };
+      card.appendChild(btn);
+      if(openCards[rec.id]){
+        var dl = el("div", "drlist");
+        rides.forEach(function(r){
+          var row = el("div", "dr");
+          row.appendChild(el("span", "", r.v + " · " + clockTime(r.start) +
+            (r.c ? " · ملغية" : (ridePaid(r) ? "" : " · لسه متحصّلش")) + (r.auto ? " · اتقفلت لوحدها" : "")));
+          row.appendChild(el("span", "rp" + (r.c ? " canc" : ""), money(rideTotal(r)) + " ج.م"));
+          dl.appendChild(row);
+        });
+        card.appendChild(dl);
+      }
+    }
+    return card;
+  }
+
+  function renderDays(){
+    var box = document.getElementById("daysBody");
+    box.innerHTML = "";
+    var ids = Object.keys(state.closed || {}).filter(function(id){
+      return state.closed[id] && state.closed[id].closedAt;
+    });
+    ids.sort(function(a, b){
+      return (Number(state.closed[b].closedAt) || 0) - (Number(state.closed[a].closedAt) || 0);
+    });
+    if(!ids.length){
+      box.appendChild(el("div", "empty", "مفيش أيام مقفولة لسه. لما تدوس «خلّصت اليوم» اليوم بيتحفظ هنا وتقدر تشوفه في أي وقت."));
+      return;
+    }
+    var byMonth = {};
+    ids.forEach(function(id){
+      var mk = monthKeyOf(state.closed[id]);
+      (byMonth[mk] = byMonth[mk] || []).push(state.closed[id]);
+    });
+    Object.keys(byMonth).sort().reverse().forEach(function(mk){
+      var list = byMonth[mk];
+      var t = {total: 0, cash: 0, insta: 0, unpaid: 0, count: 0};
+      list.forEach(function(r){
+        t.total += Number(r.total) || 0; t.cash += Number(r.cash) || 0;
+        t.insta += Number(r.insta) || 0; t.unpaid += Number(r.unpaid) || 0;
+        t.count += Number(r.count) || 0;
+      });
+      var head = el("div", "mhead");
+      head.appendChild(el("b", "", monthLabel(mk)));
+      head.appendChild(el("span", "mval", money(t.total) + " ج.م"));
+      box.appendChild(head);
+      box.appendChild(el("div", "msub",
+        "إجمالي الشهر · " + ridesWord(t.count) + " · كاش " + money(t.cash) + " · إنستاباي " + money(t.insta) +
+        (t.unpaid ? " · لسه متحصّلش " + money(t.unpaid) : "")));
+      list.forEach(function(rec){ box.appendChild(dayCard(rec)); });
+    });
+  }
+
+  /* ---------------- ticking ---------------- */
+  function tick(){
+    var now = Date.now();
+    updateDayPill();
+    var list = activeRides();
+    var needAlarm = false;
+    list.forEach(function(r){
+      var card = document.getElementById("ride-" + r.id);
+      if(!card) return;
+      var clock = document.getElementById("clock-" + r.id);
+      var st = document.getElementById("state-" + r.id);
+      var left = r.end - now;
+      var warnMs = (Number(state.settings.warnMin) || 2) * 60000;
+
+      if(left > 0){
+        clock.textContent = mmss(left);
+        if(left <= warnMs){
+          card.classList.remove("over"); card.classList.add("warn");
+          st.textContent = "باقي " + minsWord(Math.max(1, Math.ceil(left/60000)));
+          if(!warnedIds["w" + r.id]){
+            warnedIds["w" + r.id] = true;
+            warnSound(); vibrate([120,80,120]);
+          }
+        }else{
+          card.classList.remove("warn","over");
+          st.textContent = "شغالة";
+        }
+      }else{
+        card.classList.remove("warn"); card.classList.add("over");
+        clock.textContent = "+" + mmss(-left);
+        st.textContent = "الوقت خلص";
+        if(!muted[r.id]) needAlarm = true;
+        if(!warnedIds["e" + r.id]){
+          warnedIds["e" + r.id] = true;
+          endSound(); vibrate([250,120,250,120,250]);
+        }
+      }
+    });
+    // alarm repeats while a ride is over, up to 12 times
+    if(needAlarm && state.settings.sound){
+      if(!alarmTimer){
+        alarmCount = 0;
+        alarmTimer = setInterval(function(){
+          var stillOver = activeRides().some(function(r){ return r.end - Date.now() <= 0 && !muted[r.id]; });
+          alarmCount++;
+          if(!stillOver || alarmCount > 12){ clearInterval(alarmTimer); alarmTimer = null; return; }
+          endSound();
+        }, 8000);
+      }
+    }else if(alarmTimer){
+      clearInterval(alarmTimer); alarmTimer = null;
+    }
+    // banner
+    var over = list.filter(function(r){ return r.end - now <= 0; });
+    var bar = document.getElementById("warnbar");
+    if(over.length){
+      bar.classList.add("show");
+      document.getElementById("warnbarText").textContent = over.length === 1
+        ? (over[0].v + ": الوقت خلص")
+        : (over.length + " رحلات خلص وقتها");
+    }else{
+      bar.classList.remove("show");
+    }
+    // رحلة اتسابت شغالة بتتقفل لوحدها بدل ما تفضل بتعد لساعات
+    if(now - lastSettle > 30000){
+      lastSettle = now;
+      if(settleStaleRides().length) render();
+    }
+    // refresh vehicle busy states occasionally (cheap)
+    if(list.length !== renderVehicles._last){
+      renderVehicles._last = list.length;
+      renderVehicles();
+    }
+  }
+  setInterval(tick, 500);
+
+  /* ---------------- actions ---------------- */
+  function openStart(name){
+    if(!canEdit()){ guard(); return; }
+    ensureAudio();
+    pending.vehicle = name;
+    document.getElementById("startTitle").textContent = name;
+    var runs = carRunCount(name);
+    var countEl = document.getElementById("startCount");
+    if(countEl) countEl.textContent = runs ? "اشتغلت " + countWord(runs) + " النهارده" : "أول مرة النهارده";
+    var car = carInfo(name);
+    var d = (car && car.d) ? Number(car.d) : (Number(state.settings.defaultDur) || 15);
+    selectDur(d, true);
+    pending.paid = false;
+    syncPaySeg();
+    openSheet("startWrap");
+  }
+
+  function syncPaySeg(){
+    Array.prototype.forEach.call(document.querySelectorAll("#paySeg button"), function(b){
+      b.classList.toggle("on", b.dataset.pay === pending.pay);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#paidSeg button"), function(b){
+      b.classList.toggle("on", (b.dataset.paid === "1") === !!pending.paid);
+    });
+  }
+
+  function selectDur(d, resetPrice){
+    pending.dur = d;
+    var chips = document.getElementById("durChips");
+    Array.prototype.forEach.call(chips.children, function(c){
+      c.classList.toggle("on", Number(c.dataset.dur) === d);
+    });
+    document.getElementById("customDur").value = "";
+    if(resetPrice !== false){
+      var car = carInfo(pending.vehicle);
+      document.getElementById("priceInput").value = (car && car.p !== null && car.p !== undefined) ? car.p : priceFor(d);
+    }
+    updateStartHint();
+  }
+
+  function updateStartHint(){
+    var dur = currentDur();
+    var ends = Date.now() + dur*60000;
+    document.getElementById("startHint").textContent = "هتخلص الساعة " + clockTime(ends) + " · بعد " + dur + " دقيقة";
+  }
+
+  function currentDur(){
+    var custom = parseInt(document.getElementById("customDur").value, 10);
+    if(custom > 0) return custom;
+    return pending.dur || 10;
+  }
+
+  function startRide(){
+    if(!guard()) return;
+    var name = pending.vehicle;
+    if(!name) return;
+    if(activeRides().some(function(r){ return r.v === name; })){
+      toast("العربية دي شغالة بالفعل");
+      closeSheet("startWrap");
+      return;
+    }
+    var dur = currentDur();
+    var price = parseFloat(document.getElementById("priceInput").value);
+    if(isNaN(price) || price < 0) price = 0;
+    var now = Date.now();
+    var ride = {id:uid(), v:name, start:now, dur:dur, end:now + dur*60000, price:price, ext:[], pay:(pending.pay === "insta" ? "insta" : "cash"), paid:!!pending.paid, swaps:[], done:false, dk:state.day.id};
+    state.rides.push(ride);
+    save();
+    closeSheet("startWrap");
+    render();
+    toast(name + " بدأت · بتخلص " + clockTime(ride.end));
+    beep(660,0.1,0); beep(990,0.1,0.14);
+    vibrate(60);
+    var card = document.getElementById("ride-" + ride.id);
+    if(card) card.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  function extend(id, mins){
+    if(!guard()) return;
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    var p = priceFor(mins);
+    r.end = r.end + mins*60000;
+    r.ext = r.ext || [];
+    r.ext.push({m:mins, p:Number(p)});
+    delete warnedIds["w" + r.id];
+    delete warnedIds["e" + r.id];
+    delete muted[r.id];
+    save(); render(); tick();
+    toast("+" + mins + " دقيقة · +" + money(p) + " ج.م");
+    beep(700,0.09,0); vibrate(40);
+  }
+
+  function finish(id){
+    if(!guard()) return;
+    var r = state.rides.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    r.done = true;
+    r.finishedAt = Date.now();
+    save(); render(); tick();
+    toast(r.v + " اتسجلت · " + money(rideTotal(r)) + " ج.م" + (ridePaid(r) ? "" : " · لسه متحصّلش"));
+    beep(520,0.1,0); beep(780,0.12,0.12);
+  }
+
+  function removeRide(id){
+    if(!guard()) return;
+    if(!window.confirm("تمسح الرحلة دي من السجل؟")) return;
+    var r = rideById(id);
+    if(!r) return;
+    r.del = 1;
+    r.u = Date.now();
+    save(); render(); tick();
+    toast("اتمسحت");
+  }
+
+  /* the customer gave the ride back: keep it in the log, take it out of the day's money,
+     and free the car again. Works on a running ride and on one already finished. */
+  function cancelRide(id){
+    if(!guard()) return;
+    var r = rideById(id);
+    if(!r || r.c) return;
+    r.c = 1;
+    r.cAt = Date.now();
+    r.u = Date.now();
+    delete warnedIds["w" + r.id]; delete warnedIds["e" + r.id]; delete muted[r.id];
+    save(); render(); tick();
+    closeSheet("swapWrap");
+    toast(r.v + " اتلغت · مش هتتحسب · تقدر ترجّعها من السجل");
+    beep(420,0.1,0); vibrate(40);
+  }
+  function restoreRide(id){
+    if(!guard()) return;
+    var r = rideById(id);
+    if(!r) return;
+    delete r.c; delete r.cAt;
+    r.u = Date.now();
+    save(); render(); tick();
+    toast(r.v + " رجعت للسجل");
+  }
+
+  /* ---------------- controller sheet ---------------- */
+  function openCtl(){
+    var has = !!ctrlCode(), mine = canEdit();
+    document.getElementById("ctlHint").textContent = !has
+      ? "مفيش كود لسه. اكتب كود قصير (4 أرقام مثلاً) وهيتحفظ، والموبايل ده يبقى المتحكم — باقي الموبايلات هتشوف الرحلات والإجماليات بس، ومش هتقدر تعمل رحلات."
+      : (mine
+        ? "الموبايل ده متحكم. تقدر تغيّر الكود من هنا، وأي موبايل تاني محتاج الكود الجديد."
+        : "الموبايل ده للمشاهدة. اكتب كود المتحكم عشان تقدر تعمل رحلات من هنا.");
+    document.getElementById("ctlClearBtn").style.display = (has && mine) ? "" : "none";
+    document.getElementById("ctlInput").value = "";
+    openSheet("ctlWrap");
+  }
+  function ctlSubmit(){
+    var code = String(document.getElementById("ctlInput").value || "").replace(/\s+/g, "");
+    if(!code){ toast("اكتب الكود الأول"); return; }
+    var has = ctrlCode(), mine = canEdit();
+    if(has && !mine){
+      if(codeHash(code) === has){
+        CTL.ok = true; CTL.h = has; ctlPersist();
+        closeSheet("ctlWrap"); renderAll(); syncNow();
+        toast("تمام · الموبايل ده بقى متحكم");
+      }else{
+        toast("الكود غلط");
+      }
+      return;
+    }
+    state.settings.ctrl = codeHash(code);
+    state.setU = Date.now();
+    CTL.ok = true; CTL.h = state.settings.ctrl; ctlPersist();
+    save(); closeSheet("ctlWrap"); renderAll();
+    toast("اتحفظ الكود · الموبايل ده بقى المتحكم");
+  }
+  function ctlClear(){
+    if(!canEdit()) return;
+    state.settings.ctrl = null;
+    state.setU = Date.now();
+    CTL.ok = true; CTL.h = null; ctlPersist();
+    save(); closeSheet("ctlWrap"); renderAll();
+    toast("اتشال الكود · كل الموبايلات تقدر تتحكم");
+  }
+
+  /* ---------------- sheets ---------------- */
+  function openSheet(id){ document.getElementById(id).classList.add("open"); }
+  function closeSheet(id){ document.getElementById(id).classList.remove("open"); }
+
+  /* ---------------- settings render ---------------- */
+  function renderSettings(){
+    var s = state.settings;
+    var hintEl = document.getElementById("ctlStateHint");
+    if(hintEl) hintEl.textContent = ctrlCode()
+      ? (canEdit() ? "الكود متظبط · الموبايل ده متحكم ويقدر يعمل رحلات." : "الموبايل ده للمشاهدة بس.")
+      : "مفيش كود لسه · كل الموبايلات تقدر تعمل رحلات. اظبط كود عشان يبقى الموبايل ده لوحده.";
+
+    var dr = document.getElementById("durRows");
+    dr.innerHTML = "";
+    var dlist = s.durations.slice().sort(function(a,b){ return a.m - b.m; });
+    dlist.forEach(function(d){
+      var row = el("div","mrow");
+      var durInp = document.createElement("input");
+      durInp.type = "number"; durInp.inputMode = "numeric"; durInp.min = "1"; durInp.className = "m-dur";
+      durInp.value = d.m;
+      var priceInp = document.createElement("input");
+      priceInp.type = "number"; priceInp.inputMode = "numeric"; priceInp.min = "0"; priceInp.step = "5"; priceInp.className = "m-price";
+      priceInp.value = d.p;
+      var x = el("button","xbtn","✕");
+      durInp.onchange = function(){
+        var v = parseInt(durInp.value, 10);
+        if(!v || v < 1) v = 1;
+        d.m = v; save(); renderAll();
+      };
+      priceInp.onchange = function(){
+        var v = parseFloat(priceInp.value);
+        if(isNaN(v) || v < 0) v = 0;
+        d.p = v; save();
+      };
+      x.onclick = function(){
+        if(s.durations.length <= 1){ toast("لازم تفضل مدة واحدة على الأقل"); return; }
+        s.durations = s.durations.filter(function(y){ return y !== d; });
+        save(); renderAll();
+      };
+      row.appendChild(durInp);
+      row.appendChild(el("span","unit","دقيقة"));
+      row.appendChild(priceInp);
+      row.appendChild(el("span","unit","ج.م"));
+      row.appendChild(x);
+      dr.appendChild(row);
+    });
+
+    var ve = document.getElementById("vehEditor");
+    ve.innerHTML = "";
+    s.groups.forEach(function(g){
+      var row = el("div","grow");
+      var open = el("button","gopen");
+      open.appendChild(el("span","gname", g.name));
+      open.appendChild(el("span","gcount", carsWord(g.cars.length)));
+      open.onclick = function(){ openGroup(g); };
+      var gx = el("button","xbtn","✕");
+      gx.onclick = function(){
+        if(s.groups.length <= 1){ toast("لازم يفضل نوع واحد على الأقل"); return; }
+        if(!window.confirm("تمسح نوع " + g.name + " وكل عربياته؟")) return;
+        s.groups = s.groups.filter(function(x){ return x !== g; });
+        save(); renderAll();
+      };
+      row.appendChild(open);
+      row.appendChild(gx);
+      ve.appendChild(row);
+    });
+
+    var chips = document.getElementById("defDurChips");
+    chips.innerHTML = "";
+    dlist.forEach(function(d){
+      var c = el("button","chip", String(d.m));
+      c.appendChild(el("small","","دقيقة"));
+      if(Number(s.defaultDur) === Number(d.m)) c.classList.add("on");
+      c.onclick = function(){
+        s.defaultDur = d.m; save(); renderSettings();
+      };
+      chips.appendChild(c);
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("#warnSeg button"), function(b){
+      b.classList.toggle("on", Number(b.dataset.warn) === Number(s.warnMin));
+      b.onclick = function(){
+        s.warnMin = Number(b.dataset.warn); save(); renderSettings(); tick();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#soundSeg button"), function(b){
+      b.classList.toggle("on", String(b.dataset.sound) === (s.sound ? "1" : "0"));
+      b.onclick = function(){
+        s.sound = b.dataset.sound === "1"; save(); renderSettings();
+        if(s.sound){ ensureAudio(); beep(880,0.1,0); }
+      };
+    });
+  }
+
+  var currentGroup = null;
+
+  function openGroup(g){
+    currentGroup = g;
+    renderGroupSheet();
+    openSheet("groupWrap");
+  }
+
+  function renderGroupSheet(){
+    var g = currentGroup;
+    if(!g) return;
+    document.getElementById("groupTitle").textContent = g.name;
+    var nameInp = document.getElementById("groupNameInput");
+    nameInp.value = g.name;
+    nameInp.onchange = function(){
+      var v = nameInp.value.trim();
+      if(!v){ nameInp.value = g.name; return; }
+      g.name = v; document.getElementById("groupTitle").textContent = v;
+      save(); renderVehicles(); renderSettings();
+    };
+
+    var box = document.getElementById("groupCars");
+    box.innerHTML = "";
+    if(!g.cars.length) box.appendChild(el("div","hint","مفيش عربيات في النوع ده. ضيف واحدة من تحت."));
+    g.cars.forEach(function(car, i){
+      var row = el("div","crow");
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.className = "cname"; inp.value = car.n;
+      inp.onchange = function(){
+        var v = inp.value.trim();
+        if(!v){ inp.value = car.n; return; }
+        car.n = v; save(); renderVehicles();
+      };
+      var din = document.createElement("input");
+      din.type = "number"; din.inputMode = "numeric"; din.min = "1"; din.step = "5";
+      din.className = "cdur"; din.placeholder = "مدة";
+      din.value = (car.d === null || car.d === undefined) ? "" : car.d;
+      din.onchange = function(){
+        var raw = din.value.trim();
+        if(raw === ""){ car.d = null; save(); renderVehicles(); return; }
+        var v = parseInt(raw, 10);
+        car.d = (!v || v < 1) ? null : v;
+        save(); renderVehicles();
+      };
+      var pin = document.createElement("input");
+      pin.type = "number"; pin.inputMode = "numeric"; pin.min = "0"; pin.step = "5";
+      pin.className = "cprice"; pin.placeholder = "سعر";
+      pin.value = (car.p === null || car.p === undefined) ? "" : car.p;
+      pin.onchange = function(){
+        var raw = pin.value.trim();
+        if(raw === ""){ car.p = null; save(); renderVehicles(); return; }
+        var v = parseFloat(raw);
+        car.p = (isNaN(v) || v < 0) ? null : v;
+        save(); renderVehicles();
+      };
+      var x = el("button","xbtn","✕");
+      x.onclick = function(){
+        if(!window.confirm("تمسح " + car.n + " من " + g.name + "؟")) return;
+        g.cars.splice(i,1); save(); renderGroupSheet(); renderSettings(); renderVehicles();
+      };
+      row.appendChild(inp);
+      row.appendChild(din);
+      row.appendChild(pin);
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+  }
+
+  function renderAll(){
+    render();
+    buildDurChips();
+    renderSettings();
+  }
+
+  /* ---------------- wire up ---------------- */
+  function buildDurChips(){
+    var chips = document.getElementById("durChips");
+    chips.innerHTML = "";
+    var list = (state.settings.durations || []).slice().sort(function(a,b){ return a.m - b.m; });
+    list.forEach(function(d){
+      var c = el("button","chip", String(d.m));
+      c.dataset.dur = d.m;
+      c.appendChild(el("small","","دقيقة"));
+      c.onclick = function(){ selectDur(d.m, true); };
+      chips.appendChild(c);
+    });
+  }
+
+  document.getElementById("settingsBtn").onclick = function(){ renderSettings(); openSheet("settingsWrap"); };
+  document.getElementById("ctlChip").onclick = openCtl;
+  document.getElementById("ctlOpenBtn").onclick = function(){ closeSheet("settingsWrap"); openCtl(); };
+  document.getElementById("ctlSaveBtn").onclick = ctlSubmit;
+  document.getElementById("ctlClearBtn").onclick = ctlClear;
+  document.getElementById("addDurBtn").onclick = function(){
+    var list = state.settings.durations.slice().sort(function(a,b){ return a.m - b.m; });
+    var last = list[list.length - 1] || {m:10, p:100};
+    var m = last.m + 5;
+    state.settings.durations.push({m:m, p:priceFor(m)});
+    save(); renderAll();
+  };
+  document.getElementById("addGroupBtn").onclick = function(){
+    var g = {name:"نوع جديد", cars:[]};
+    state.settings.groups.push(g);
+    save(); renderAll();
+    openGroup(g);
+  };
+  document.getElementById("addCarBtn").onclick = function(){
+    if(!currentGroup) return;
+    currentGroup.cars.push({n:"عربية " + (currentGroup.cars.length + 1), d:null, p:null});
+    save(); renderGroupSheet(); renderSettings(); renderVehicles();
+  };
+  document.getElementById("closeDayBtn").onclick = openCloseSheet;
+  document.getElementById("closeDayOk").onclick = closeDay;
+  document.getElementById("daysBtn").onclick = function(){ renderDays(); openSheet("daysWrap"); };
+  document.getElementById("startBtn").onclick = startRide;
+  Array.prototype.forEach.call(document.querySelectorAll("#paySeg button"), function(b){
+    b.onclick = function(){ pending.pay = (b.dataset.pay === "insta") ? "insta" : "cash"; syncPaySeg(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#paidSeg button"), function(b){
+    b.onclick = function(){ pending.paid = b.dataset.paid === "1"; syncPaySeg(); };
+  });
+  document.getElementById("warnbarBtn").onclick = function(){
+    activeRides().forEach(function(r){ if(r.end - Date.now() <= 0) muted[r.id] = true; });
+    document.getElementById("warnbar").classList.remove("show");
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function(b){
+    b.onclick = function(){ closeSheet(b.dataset.close); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".sheet-wrap"), function(w){
+    w.addEventListener("click", function(e){ if(e.target === w) w.classList.remove("open"); });
+  });
+
+  document.getElementById("customDur").addEventListener("input", function(){
+    Array.prototype.forEach.call(document.getElementById("durChips").children, function(c){ c.classList.remove("on"); });
+    var d = parseInt(this.value, 10);
+    if(d > 0) document.getElementById("priceInput").value = priceFor(d);
+    updateStartHint();
+  });
+
+  document.getElementById("clearDayBtn").onclick = function(){
+    if(!guard()) return;
+    if(!window.confirm("تمسح كل رحلات اليوم المفتوح؟ الإجمالي هيبدأ من صفر.")) return;
+    var k = state.day.id;
+    var now = Date.now();
+    state.rides.forEach(function(r){
+      if(rideDay(r) === k && !r.del){ r.del = 1; r.u = now; }
+    });
+    save(); render(); tick();
+    closeSheet("settingsWrap");
+    toast("اتمسحت رحلات النهارده");
+  };
+
+  // unlock audio on first touch
+  ["pointerdown","touchstart","click"].forEach(function(ev){
+    document.addEventListener(ev, function(){ ensureAudio(); }, {once:true, passive:true});
+  });
+
+  // re-render when coming back to the page
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ tick(); renderTotals(); renderDayBox(); syncNow(); } });
+
+  // persist before leaving
+  window.addEventListener("pagehide", save);
+
+  // keep the phone's copy small: two weeks of rides, and delete markers for 10 days.
+  // everything older stays on the server per-day documents.
+  (function prune(){
+    var now = Date.now();
+    state.rides = state.rides.filter(function(r){
+      if(r.del) return (now - (Number(r.u) || 0)) < 10*24*3600*1000;
+      if(r.c) return (now - (Number(r.cAt) || Number(r.start) || 0)) < 14*24*3600*1000;
+      if(!r.done) return true;
+      return (now - (Number(r.start) || 0)) < 14*24*3600*1000;
+    });
+  })();
+
+  ctlLoad();
+  initDay();
+
+  snapshotAll();
+  settleNote(settleStaleRides(true));   /* رحلة سايبة من يوم قديم بتتقفل وانت بتفتح */
+
+  // one-time: rides that were saved on this phone before syncing existed get queued too
+  if(!state.mig1){
+    state.mig1 = 1;
+    var keepDays = syncDays();
+    var queued = 0;
+    state.rides.forEach(function(r){
+      if(r.del || keepDays.indexOf(rideDay(r)) < 0) return;
+      if(state.dirty.indexOf(r.id) < 0) state.dirty.push(r.id);
+      queued++;
+    });
+    /* موبايل عنده رحلات من قبل التزامن بيعرض إعداداته كمان، أما موبايل بيفتح أول
+       مرة مايصحش يكتب إعداداته الافتراضية فوق اللي عند التانيين */
+    if(queued){ state.setDirty = true; if(!state.setU) state.setU = Date.now(); }
+    persist();
+  }
+
+  buildDurChips();
+  render();
+  renderSettings();
+  tick();
+
+  document.getElementById("fullSyncBtn").onclick = function(){ fullSync(); };
+
+  document.getElementById("syncNowBtn").onclick = function(){
+    closeSheet("settingsWrap");
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncNow().then(function(){ toast(syncState.ok ? "تم التزامن" : "مش قادر يتزامن دلوقتي، البيانات محفوظة على الموبايل"); });
+  };
+
+  authLoad();
+  acStart();
+
+  if(srvBase()){
+    setSync(navigator.onLine === false ? "off" : "sync");
+    syncNow();
+    (function pollLoop(){
+      var wait = activeRides().length ? 6000 : SYNC.pollMs;
+      setTimeout(function(){
+        if(!document.hidden) syncNow();
+        pollLoop();
+      }, wait);
+    })();
+    window.addEventListener("online", function(){ syncNow(); });
+    window.addEventListener("offline", function(){ setSync("off"); });
+  }else{
+    setSync("off");
+  }
+})();
+</script>
+</body>
+</html>
